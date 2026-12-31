@@ -1,0 +1,69 @@
+`include "constants.vams"
+`include "disciplines.vams"
+
+// Synchronous 4-bit integrate-and-fire neuron using the existing MOS gate cells.
+// The MOS cells must resolve NMOS_22n and PMOS_22n in the Virtuoso library.
+// Use section 22nm of 22nm_PTM_LP.scs in Spectre.
+// The active-high rst masks the outputs and clears all five registers at
+// the next rising edge. Hold rst high through at least one rising edge.
+module IF_NEURON4bit_SYNC_RST_MOS (
+  clk, spike_in, rst,
+  t0, t1, t2, t3,
+  q0, q1, q2, q3, spike_out,
+  vdd, gnd
+);
+  inout clk, spike_in, rst, t0, t1, t2, t3;
+  inout q0, q1, q2, q3, spike_out, vdd, gnd;
+  electrical clk, spike_in, rst, t0, t1, t2, t3;
+  electrical q0, q1, q2, q3, spike_out, vdd, gnd;
+
+  electrical state0, state1, state2, state3, qb0, qb1, qb2, qb3;
+  electrical s0, s1, s2, s3, cout_unused, gt, eq, lt;
+  electrical ge_n, ge, keep_sum, fire_d, fire_q, fire_qb;
+  electrical d0, d1, d2, d3, z0, z1, z2, z3;
+  electrical rst_n, spike_n;
+
+  // The input is stable before the sampling edge. Add it as the carry-in.
+  RIPPLE_ADDER4_MOS u_add4 (
+    .a0(state0), .a1(state1), .a2(state2), .a3(state3),
+    .b0(gnd), .b1(gnd), .b2(gnd), .b3(gnd), .cin(spike_in),
+    .s0(s0), .s1(s1), .s2(s2), .s3(s3), .cout(cout_unused),
+    .vdd(vdd), .gnd(gnd)
+  );
+  COMPARATOR4bit_MOS u_cmp4 (
+    .a0(s0), .a1(s1), .a2(s2), .a3(s3),
+    .b0(t0), .b1(t1), .b2(t2), .b3(t3),
+    .gt(gt), .eq(eq), .lt(lt), .vdd(vdd), .gnd(gnd)
+  );
+
+  // Fire and clear the count on the same rising edge. Reset has priority.
+  NOR_GATE_MOS u_ge_nor (.in1(gt), .in2(eq), .out(ge_n), .vdd(vdd), .gnd(gnd));
+  NOT_GATE_MOS u_ge (.in(ge_n), .out(ge), .vdd(vdd), .gnd(gnd));
+  NOR_GATE_MOS u_fire_d (.in1(ge_n), .in2(rst), .out(fire_d), .vdd(vdd), .gnd(gnd));
+  NOR_GATE_MOS u_keep_sum (.in1(ge), .in2(rst), .out(keep_sum), .vdd(vdd), .gnd(gnd));
+
+  NAND_GATE_MOS u_mask0 (.in1(s0), .in2(keep_sum), .out(z0), .vdd(vdd), .gnd(gnd));
+  NAND_GATE_MOS u_mask1 (.in1(s1), .in2(keep_sum), .out(z1), .vdd(vdd), .gnd(gnd));
+  NAND_GATE_MOS u_mask2 (.in1(s2), .in2(keep_sum), .out(z2), .vdd(vdd), .gnd(gnd));
+  NAND_GATE_MOS u_mask3 (.in1(s3), .in2(keep_sum), .out(z3), .vdd(vdd), .gnd(gnd));
+  NOT_GATE_MOS u_d0 (.in(z0), .out(d0), .vdd(vdd), .gnd(gnd));
+  NOT_GATE_MOS u_d1 (.in(z1), .out(d1), .vdd(vdd), .gnd(gnd));
+  NOT_GATE_MOS u_d2 (.in(z2), .out(d2), .vdd(vdd), .gnd(gnd));
+  NOT_GATE_MOS u_d3 (.in(z3), .out(d3), .vdd(vdd), .gnd(gnd));
+
+  DFF_MOS ff0 (.d(d0), .clk(clk), .q(state0), .qb(qb0), .vdd(vdd), .gnd(gnd));
+  DFF_MOS ff1 (.d(d1), .clk(clk), .q(state1), .qb(qb1), .vdd(vdd), .gnd(gnd));
+  DFF_MOS ff2 (.d(d2), .clk(clk), .q(state2), .qb(qb2), .vdd(vdd), .gnd(gnd));
+  DFF_MOS ff3 (.d(d3), .clk(clk), .q(state3), .qb(qb3), .vdd(vdd), .gnd(gnd));
+  DFF_MOS u_spikeff (.d(fire_d), .clk(clk), .q(fire_q), .qb(fire_qb),
+                 .vdd(vdd), .gnd(gnd));
+
+  // Keep the pins low during reset, including before the first clock edge.
+  NOR_GATE_MOS u_q0 (.in1(qb0), .in2(rst), .out(q0), .vdd(vdd), .gnd(gnd));
+  NOR_GATE_MOS u_q1 (.in1(qb1), .in2(rst), .out(q1), .vdd(vdd), .gnd(gnd));
+  NOR_GATE_MOS u_q2 (.in1(qb2), .in2(rst), .out(q2), .vdd(vdd), .gnd(gnd));
+  NOR_GATE_MOS u_q3 (.in1(qb3), .in2(rst), .out(q3), .vdd(vdd), .gnd(gnd));
+  NOT_GATE_MOS u_rst_n (.in(rst), .out(rst_n), .vdd(vdd), .gnd(gnd));
+  NAND_GATE_MOS u_spike_n (.in1(fire_q), .in2(rst_n), .out(spike_n), .vdd(vdd), .gnd(gnd));
+  NOT_GATE_MOS u_spike_out (.in(spike_n), .out(spike_out), .vdd(vdd), .gnd(gnd));
+endmodule

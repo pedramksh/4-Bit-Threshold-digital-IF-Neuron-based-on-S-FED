@@ -1,0 +1,3480 @@
+# S-FED digital neuron. Run this file once in DeckBuild, in a clean folder.
+# After DeckBuild, run python extract_sfed.py and python check.py in this folder.
+# Fixed 300 K, 1 um width, original geometry, doping, mesh and transport.
+# SWEEP stem,group,drive,source,bulk,gate,well,drain,first,step,last,rf (mV)
+go atlas
+TITLE S-FED fixed device, digital neuron characterization
+mesh width=1
+# Geometry in micrometres. Original 10 + 5 + 10 nm channel.
+set LDrain=0.03
+set LSource=0.03
+set GateDrain=0.01
+set GateSource=0.01
+set Gap=0.005
+set tox=0.0008
+set tsiUp=0.003
+set tsiDown=0.007
+set tsi=$tsiUp+$tsiDown
+set tBox=0.145
+set DrainStart=0.000
+set tsiMidle=$tsiUp
+set L=$DrainStart+$LDrain+$LSource+$GateDrain+$GateSource+$Gap
+set H=$tsi+$tBox
+set DrainEnd=$DrainStart+$LDrain
+set SourceStart=$DrainStart+$LDrain+$GateDrain+$GateSource+$Gap
+set SourceEnd=$L
+set GateDrainEnd=$DrainStart+$LDrain+$GateDrain
+set GateSourceStart=$GateDrainEnd+$Gap
+set MeshSpacingHD=0.001
+set MeshSpacingLD=0.0025
+set MeshSpacingVLD=0.010
+set FormFactor=$GateDrain/$tsi
+set VDD=1.2
+set VDDmid=$VDD/2
+
+# Mesh
+x.mesh loc=$DrainStart       spac=$MeshSpacingLD
+x.mesh loc=$DrainEnd         spac=$MeshSpacingLD
+x.mesh loc=$GateDrainEnd     spac=$MeshSpacingHD
+x.mesh loc=$GateSourceStart  spac=$MeshSpacingHD
+x.mesh loc=$SourceStart      spac=$MeshSpacingLD
+x.mesh loc=$L                spac=$MeshSpacingLD
+y.mesh loc=-$tox             spac=$MeshSpacingHD
+y.mesh loc=0                 spac=$MeshSpacingHD
+y.mesh loc=$tsi              spac=$MeshSpacingHD
+y.mesh loc=$H                spac=$MeshSpacingVLD
+
+# Oxides, split reservoirs and channel
+region      num=1 x.min=$DrainStart x.max=$L y.min=$tsi \
+y.max=$H  oxide
+region      num=2 x.min=$DrainStart x.max=$L y.min=-$tox \
+y.max=0 oxide
+region      num=3 x.min=$DrainStart x.max=$DrainEnd y.min=0 \
+y.max=$tsiMidle silicon
+region      num=4 x.min=$DrainStart  x.max=$DrainEnd  y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=5 x.min=$SourceStart x.max=$L y.min=0 \
+y.max=$tsiMidle  silicon
+region      num=6 x.min=$SourceStart x.max=$L y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=7 x.min=$DrainEnd x.max=$SourceStart  y.min=0 \
+y.max=$tsi  silicon
+
+# Contact numbers for MEASURE. gate = gd, well = gs.
+electrode number=1 name=gate x.min=$DrainEnd x.max=$GateDrainEnd y.min=-$tox \
+y.max=-$tox
+electrode number=2 name=well x.min=$GateSourceStart x.max=$SourceStart y.min=-$tox \
+y.max=-$tox
+electrode number=3 name=drain x.min=$DrainStart x.max=$DrainStart y.min=0 \
+y.max=$tsi
+electrode number=4 name=source x.min=$L x.max=$L y.min=0 \
+y.max=$tsi
+electrode number=5 name=bulk x.min=$DrainStart x.max=$L y.min=$H \
+y.max=$H
+
+# Original doping, work functions and transport physics
+doping       uniform conc=1e21 p.type  reg=3
+doping       uniform conc=1e21 n.type  reg=4
+doping       uniform conc=1e21 n.type  reg=5
+doping       uniform conc=1e21 p.type  reg=6
+doping       uniform conc=1e0 p.type   reg=7
+contact      name=gate workfun=4.7
+contact      name=well workfun=4.7
+models conmob srh auger fermidirac auggen consrh bgn fldmob print temperature=300
+method newton carriers=2 trap itlimit=80 dt.max=1e-12
+output charge con.band val.band e.field e.mobility qfn qfp
+
+# SWEEP sf00_center,pilot,drain,0,600,600,600,0,0,100,1200,1
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf00_center_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf00_center_rf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e9 direct
+log off
+
+# Independent gate and well C-V checks. Both use the same DC background.
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.6
+solve vgate=-0.01
+log outf=check_gate_qscv.log
+solve vgate=0 name=gate vstep=0.01 vfinal=1.2 qscv
+log off
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.6
+solve vwell=-0.01
+log outf=check_well_qscv.log
+solve vwell=0 name=well vstep=0.01 vfinal=1.2 qscv
+log off
+
+# Independent transient checks with 50 ps edges and a 1 ns period.
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.6
+log outf=check_gate_tran.log j.disp
+solve vgate=1.2 ramptime=5e-11 tstep=1e-13 tstop=5e-10
+solve vgate=0 ramptime=5e-11 tstep=1e-13 tstop=1e-9
+log off
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.6
+log outf=check_well_tran.log j.disp
+solve vwell=1.2 ramptime=5e-11 tstep=1e-13 tstop=5e-10
+solve vwell=0 ramptime=5e-11 tstep=1e-13 tstop=1e-9
+log off
+
+
+# SWEEP sf01_g0000_w0000,nominal,drain,0,600,0,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+log outf=sf01_g0000_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0000_w0200,nominal,drain,0,600,0,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf01_g0000_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0000_w0400,nominal,drain,0,600,0,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf01_g0000_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0000_w0600,nominal,drain,0,600,0,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf01_g0000_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0000_w0800,nominal,drain,0,600,0,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf01_g0000_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0000_w1000,nominal,drain,0,600,0,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf01_g0000_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0000_w1200,nominal,drain,0,600,0,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf01_g0000_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0200_w0000,nominal,drain,0,600,200,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+log outf=sf01_g0200_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0200_w0200,nominal,drain,0,600,200,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf01_g0200_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0200_w0400,nominal,drain,0,600,200,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf01_g0200_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0200_w0600,nominal,drain,0,600,200,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf01_g0200_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0200_w0800,nominal,drain,0,600,200,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf01_g0200_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0200_w1000,nominal,drain,0,600,200,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf01_g0200_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0200_w1200,nominal,drain,0,600,200,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf01_g0200_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0400_w0000,nominal,drain,0,600,400,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+log outf=sf01_g0400_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0400_w0200,nominal,drain,0,600,400,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf01_g0400_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0400_w0400,nominal,drain,0,600,400,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf01_g0400_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0400_w0600,nominal,drain,0,600,400,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf01_g0400_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0400_w0800,nominal,drain,0,600,400,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf01_g0400_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0400_w1000,nominal,drain,0,600,400,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf01_g0400_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0400_w1200,nominal,drain,0,600,400,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf01_g0400_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0600_w0000,nominal,drain,0,600,600,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+log outf=sf01_g0600_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0600_w0200,nominal,drain,0,600,600,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf01_g0600_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0600_w0400,nominal,drain,0,600,600,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf01_g0600_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0600_w0600,nominal,drain,0,600,600,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf01_g0600_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0600_w0800,nominal,drain,0,600,600,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf01_g0600_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0600_w1000,nominal,drain,0,600,600,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf01_g0600_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0600_w1200,nominal,drain,0,600,600,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf01_g0600_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0800_w0000,nominal,drain,0,600,800,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+log outf=sf01_g0800_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0800_w0200,nominal,drain,0,600,800,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf01_g0800_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0800_w0400,nominal,drain,0,600,800,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf01_g0800_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0800_w0600,nominal,drain,0,600,800,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf01_g0800_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0800_w0800,nominal,drain,0,600,800,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf01_g0800_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0800_w1000,nominal,drain,0,600,800,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf01_g0800_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g0800_w1200,nominal,drain,0,600,800,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf01_g0800_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g1000_w0000,nominal,drain,0,600,1000,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+log outf=sf01_g1000_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g1000_w0200,nominal,drain,0,600,1000,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf01_g1000_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g1000_w0400,nominal,drain,0,600,1000,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf01_g1000_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g1000_w0600,nominal,drain,0,600,1000,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf01_g1000_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g1000_w0800,nominal,drain,0,600,1000,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf01_g1000_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g1000_w1000,nominal,drain,0,600,1000,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf01_g1000_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g1000_w1200,nominal,drain,0,600,1000,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf01_g1000_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g1200_w0000,nominal,drain,0,600,1200,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+log outf=sf01_g1200_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g1200_w0200,nominal,drain,0,600,1200,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf01_g1200_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g1200_w0400,nominal,drain,0,600,1200,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf01_g1200_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g1200_w0600,nominal,drain,0,600,1200,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf01_g1200_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g1200_w0800,nominal,drain,0,600,1200,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf01_g1200_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g1200_w1000,nominal,drain,0,600,1200,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf01_g1200_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf01_g1200_w1200,nominal,drain,0,600,1200,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf01_g1200_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0000_w0000,nominal,drain,600,600,0,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+log outf=sf02_g0000_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0000_w0200,nominal,drain,600,600,0,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf02_g0000_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0000_w0400,nominal,drain,600,600,0,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf02_g0000_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0000_w0600,nominal,drain,600,600,0,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf02_g0000_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0000_w0800,nominal,drain,600,600,0,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf02_g0000_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0000_w1000,nominal,drain,600,600,0,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf02_g0000_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0000_w1200,nominal,drain,600,600,0,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf02_g0000_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0200_w0000,nominal,drain,600,600,200,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+log outf=sf02_g0200_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0200_w0200,nominal,drain,600,600,200,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf02_g0200_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0200_w0400,nominal,drain,600,600,200,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf02_g0200_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0200_w0600,nominal,drain,600,600,200,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf02_g0200_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0200_w0800,nominal,drain,600,600,200,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf02_g0200_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0200_w1000,nominal,drain,600,600,200,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf02_g0200_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0200_w1200,nominal,drain,600,600,200,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf02_g0200_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0400_w0000,nominal,drain,600,600,400,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+log outf=sf02_g0400_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0400_w0200,nominal,drain,600,600,400,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf02_g0400_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0400_w0400,nominal,drain,600,600,400,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf02_g0400_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0400_w0600,nominal,drain,600,600,400,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf02_g0400_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0400_w0800,nominal,drain,600,600,400,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf02_g0400_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0400_w1000,nominal,drain,600,600,400,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf02_g0400_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0400_w1200,nominal,drain,600,600,400,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf02_g0400_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0600_w0000,nominal,drain,600,600,600,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+log outf=sf02_g0600_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0600_w0200,nominal,drain,600,600,600,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf02_g0600_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0600_w0400,nominal,drain,600,600,600,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf02_g0600_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0600_w0600,nominal,drain,600,600,600,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf02_g0600_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0600_w0800,nominal,drain,600,600,600,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf02_g0600_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0600_w1000,nominal,drain,600,600,600,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf02_g0600_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0600_w1200,nominal,drain,600,600,600,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf02_g0600_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0800_w0000,nominal,drain,600,600,800,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+log outf=sf02_g0800_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0800_w0200,nominal,drain,600,600,800,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf02_g0800_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0800_w0400,nominal,drain,600,600,800,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf02_g0800_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0800_w0600,nominal,drain,600,600,800,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf02_g0800_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0800_w0800,nominal,drain,600,600,800,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf02_g0800_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0800_w1000,nominal,drain,600,600,800,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf02_g0800_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g0800_w1200,nominal,drain,600,600,800,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf02_g0800_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g1000_w0000,nominal,drain,600,600,1000,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+log outf=sf02_g1000_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g1000_w0200,nominal,drain,600,600,1000,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf02_g1000_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g1000_w0400,nominal,drain,600,600,1000,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf02_g1000_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g1000_w0600,nominal,drain,600,600,1000,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf02_g1000_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g1000_w0800,nominal,drain,600,600,1000,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf02_g1000_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g1000_w1000,nominal,drain,600,600,1000,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf02_g1000_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g1000_w1200,nominal,drain,600,600,1000,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf02_g1000_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g1200_w0000,nominal,drain,600,600,1200,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+log outf=sf02_g1200_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g1200_w0200,nominal,drain,600,600,1200,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf02_g1200_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g1200_w0400,nominal,drain,600,600,1200,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf02_g1200_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g1200_w0600,nominal,drain,600,600,1200,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf02_g1200_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g1200_w0800,nominal,drain,600,600,1200,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf02_g1200_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g1200_w1000,nominal,drain,600,600,1200,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf02_g1200_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf02_g1200_w1200,nominal,drain,600,600,1200,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf02_g1200_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0000_w0000,nominal,drain,1200,600,0,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+log outf=sf03_g0000_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0000_w0200,nominal,drain,1200,600,0,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf03_g0000_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0000_w0400,nominal,drain,1200,600,0,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf03_g0000_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0000_w0600,nominal,drain,1200,600,0,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf03_g0000_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0000_w0800,nominal,drain,1200,600,0,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf03_g0000_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0000_w1000,nominal,drain,1200,600,0,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf03_g0000_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0000_w1200,nominal,drain,1200,600,0,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf03_g0000_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0200_w0000,nominal,drain,1200,600,200,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+log outf=sf03_g0200_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0200_w0200,nominal,drain,1200,600,200,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf03_g0200_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0200_w0400,nominal,drain,1200,600,200,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf03_g0200_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0200_w0600,nominal,drain,1200,600,200,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf03_g0200_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0200_w0800,nominal,drain,1200,600,200,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf03_g0200_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0200_w1000,nominal,drain,1200,600,200,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf03_g0200_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0200_w1200,nominal,drain,1200,600,200,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf03_g0200_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0400_w0000,nominal,drain,1200,600,400,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+log outf=sf03_g0400_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0400_w0200,nominal,drain,1200,600,400,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf03_g0400_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0400_w0400,nominal,drain,1200,600,400,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf03_g0400_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0400_w0600,nominal,drain,1200,600,400,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf03_g0400_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0400_w0800,nominal,drain,1200,600,400,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf03_g0400_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0400_w1000,nominal,drain,1200,600,400,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf03_g0400_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0400_w1200,nominal,drain,1200,600,400,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.4
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf03_g0400_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0600_w0000,nominal,drain,1200,600,600,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+log outf=sf03_g0600_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0600_w0200,nominal,drain,1200,600,600,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf03_g0600_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0600_w0400,nominal,drain,1200,600,600,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf03_g0600_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0600_w0600,nominal,drain,1200,600,600,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf03_g0600_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0600_w0800,nominal,drain,1200,600,600,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf03_g0600_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0600_w1000,nominal,drain,1200,600,600,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf03_g0600_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0600_w1200,nominal,drain,1200,600,600,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf03_g0600_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0800_w0000,nominal,drain,1200,600,800,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+log outf=sf03_g0800_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0800_w0200,nominal,drain,1200,600,800,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf03_g0800_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0800_w0400,nominal,drain,1200,600,800,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf03_g0800_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0800_w0600,nominal,drain,1200,600,800,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf03_g0800_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0800_w0800,nominal,drain,1200,600,800,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf03_g0800_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0800_w1000,nominal,drain,1200,600,800,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf03_g0800_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g0800_w1200,nominal,drain,1200,600,800,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.8
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf03_g0800_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g1000_w0000,nominal,drain,1200,600,1000,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+log outf=sf03_g1000_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g1000_w0200,nominal,drain,1200,600,1000,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf03_g1000_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g1000_w0400,nominal,drain,1200,600,1000,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf03_g1000_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g1000_w0600,nominal,drain,1200,600,1000,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf03_g1000_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g1000_w0800,nominal,drain,1200,600,1000,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf03_g1000_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g1000_w1000,nominal,drain,1200,600,1000,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf03_g1000_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g1000_w1200,nominal,drain,1200,600,1000,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf03_g1000_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g1200_w0000,nominal,drain,1200,600,1200,0,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+log outf=sf03_g1200_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g1200_w0200,nominal,drain,1200,600,1200,200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.2
+log outf=sf03_g1200_w0200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g1200_w0400,nominal,drain,1200,600,1200,400,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.4
+log outf=sf03_g1200_w0400_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g1200_w0600,nominal,drain,1200,600,1200,600,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf03_g1200_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g1200_w0800,nominal,drain,1200,600,1200,800,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.8
+log outf=sf03_g1200_w0800_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g1200_w1000,nominal,drain,1200,600,1200,1000,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1
+log outf=sf03_g1200_w1000_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf03_g1200_w1200,nominal,drain,1200,600,1200,1200,0,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf03_g1200_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0000_w0000,nominal,drain,300,600,0,0,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+log outf=sf04_g0000_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0000_w0300,nominal,drain,300,600,0,300,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.3
+log outf=sf04_g0000_w0300_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0000_w0600,nominal,drain,300,600,0,600,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf04_g0000_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0000_w0900,nominal,drain,300,600,0,900,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.9
+log outf=sf04_g0000_w0900_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0000_w1200,nominal,drain,300,600,0,1200,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf04_g0000_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0300_w0000,nominal,drain,300,600,300,0,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.3
+log outf=sf04_g0300_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0300_w0300,nominal,drain,300,600,300,300,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.3
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.3
+log outf=sf04_g0300_w0300_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0300_w0600,nominal,drain,300,600,300,600,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.3
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf04_g0300_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0300_w0900,nominal,drain,300,600,300,900,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.3
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.9
+log outf=sf04_g0300_w0900_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0300_w1200,nominal,drain,300,600,300,1200,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.3
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf04_g0300_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0600_w0000,nominal,drain,300,600,600,0,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+log outf=sf04_g0600_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0600_w0300,nominal,drain,300,600,600,300,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.3
+log outf=sf04_g0600_w0300_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0600_w0600,nominal,drain,300,600,600,600,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf04_g0600_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0600_w0900,nominal,drain,300,600,600,900,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.9
+log outf=sf04_g0600_w0900_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0600_w1200,nominal,drain,300,600,600,1200,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf04_g0600_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0900_w0000,nominal,drain,300,600,900,0,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.9
+log outf=sf04_g0900_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0900_w0300,nominal,drain,300,600,900,300,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.9
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.3
+log outf=sf04_g0900_w0300_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0900_w0600,nominal,drain,300,600,900,600,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.9
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf04_g0900_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0900_w0900,nominal,drain,300,600,900,900,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.9
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.9
+log outf=sf04_g0900_w0900_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g0900_w1200,nominal,drain,300,600,900,1200,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.9
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf04_g0900_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g1200_w0000,nominal,drain,300,600,1200,0,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+log outf=sf04_g1200_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g1200_w0300,nominal,drain,300,600,1200,300,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.3
+log outf=sf04_g1200_w0300_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g1200_w0600,nominal,drain,300,600,1200,600,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf04_g1200_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g1200_w0900,nominal,drain,300,600,1200,900,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.9
+log outf=sf04_g1200_w0900_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf04_g1200_w1200,nominal,drain,300,600,1200,1200,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf04_g1200_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0000_w0000,nominal,drain,900,600,0,0,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+log outf=sf05_g0000_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0000_w0300,nominal,drain,900,600,0,300,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.3
+log outf=sf05_g0000_w0300_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0000_w0600,nominal,drain,900,600,0,600,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf05_g0000_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0000_w0900,nominal,drain,900,600,0,900,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.9
+log outf=sf05_g0000_w0900_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0000_w1200,nominal,drain,900,600,0,1200,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf05_g0000_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0300_w0000,nominal,drain,900,600,300,0,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.3
+log outf=sf05_g0300_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0300_w0300,nominal,drain,900,600,300,300,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.3
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.3
+log outf=sf05_g0300_w0300_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0300_w0600,nominal,drain,900,600,300,600,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.3
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf05_g0300_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0300_w0900,nominal,drain,900,600,300,900,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.3
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.9
+log outf=sf05_g0300_w0900_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0300_w1200,nominal,drain,900,600,300,1200,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.3
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf05_g0300_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0600_w0000,nominal,drain,900,600,600,0,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+log outf=sf05_g0600_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0600_w0300,nominal,drain,900,600,600,300,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.3
+log outf=sf05_g0600_w0300_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0600_w0600,nominal,drain,900,600,600,600,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf05_g0600_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0600_w0900,nominal,drain,900,600,600,900,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.9
+log outf=sf05_g0600_w0900_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0600_w1200,nominal,drain,900,600,600,1200,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf05_g0600_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0900_w0000,nominal,drain,900,600,900,0,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.9
+log outf=sf05_g0900_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0900_w0300,nominal,drain,900,600,900,300,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.9
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.3
+log outf=sf05_g0900_w0300_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0900_w0600,nominal,drain,900,600,900,600,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.9
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf05_g0900_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0900_w0900,nominal,drain,900,600,900,900,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.9
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.9
+log outf=sf05_g0900_w0900_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g0900_w1200,nominal,drain,900,600,900,1200,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.9
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf05_g0900_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g1200_w0000,nominal,drain,900,600,1200,0,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+log outf=sf05_g1200_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g1200_w0300,nominal,drain,900,600,1200,300,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.3
+log outf=sf05_g1200_w0300_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g1200_w0600,nominal,drain,900,600,1200,600,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf05_g1200_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g1200_w0900,nominal,drain,900,600,1200,900,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.9
+log outf=sf05_g1200_w0900_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf05_g1200_w1200,nominal,drain,900,600,1200,1200,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf05_g1200_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf06_g0000_w0000,body,drain,0,0,0,0,0,0,100,1200,0
+solve init
+log outf=sf06_g0000_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf06_g0000_w0600,body,drain,0,0,0,600,0,0,100,1200,0
+solve init
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf06_g0000_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf06_g0000_w1200,body,drain,0,0,0,1200,0,0,100,1200,0
+solve init
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf06_g0000_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf06_g0600_w0000,body,drain,0,0,600,0,0,0,100,1200,0
+solve init
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+log outf=sf06_g0600_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf06_g0600_w0600,body,drain,0,0,600,600,0,0,100,1200,0
+solve init
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf06_g0600_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf06_g0600_w1200,body,drain,0,0,600,1200,0,0,100,1200,0
+solve init
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf06_g0600_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf06_g1200_w0000,body,drain,0,0,1200,0,0,0,100,1200,0
+solve init
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+log outf=sf06_g1200_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf06_g1200_w0600,body,drain,0,0,1200,600,0,0,100,1200,0
+solve init
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf06_g1200_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf06_g1200_w1200,body,drain,0,0,1200,1200,0,0,100,1200,0
+solve init
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf06_g1200_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf07_g0000_w0000,body,drain,0,1200,0,0,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=1.2
+log outf=sf07_g0000_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf07_g0000_w0600,body,drain,0,1200,0,600,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf07_g0000_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf07_g0000_w1200,body,drain,0,1200,0,1200,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf07_g0000_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf07_g0600_w0000,body,drain,0,1200,600,0,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+log outf=sf07_g0600_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf07_g0600_w0600,body,drain,0,1200,600,600,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf07_g0600_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf07_g0600_w1200,body,drain,0,1200,600,1200,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf07_g0600_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf07_g1200_w0000,body,drain,0,1200,1200,0,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+log outf=sf07_g1200_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf07_g1200_w0600,body,drain,0,1200,1200,600,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf07_g1200_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf07_g1200_w1200,body,drain,0,1200,1200,1200,0,0,100,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf07_g1200_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf08_B,corner,drain,0,600,0,1200,0,0,10,1200,1
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf08_B_lf.log
+solve vdrain=0 name=drain vstep=0.01 vfinal=1.2 ac freq=1e6 direct
+log off
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf08_B_rf.log
+solve vdrain=0 name=drain vstep=0.01 vfinal=1.2 ac freq=1e9 direct
+log off
+
+# SWEEP sf08_C,corner,drain,0,600,1200,1200,0,0,20,1200,1
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf08_C_lf.log
+solve vdrain=0 name=drain vstep=0.02 vfinal=1.2 ac freq=1e6 direct
+log off
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf08_C_rf.log
+solve vdrain=0 name=drain vstep=0.02 vfinal=1.2 ac freq=1e9 direct
+log off
+
+# SWEEP sf08_D,corner,drain,0,600,0,0,0,0,10,1200,1
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+log outf=sf08_D_lf.log
+solve vdrain=0 name=drain vstep=0.01 vfinal=1.2 ac freq=1e6 direct
+log off
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+log outf=sf08_D_rf.log
+solve vdrain=0 name=drain vstep=0.01 vfinal=1.2 ac freq=1e9 direct
+log off
+
+# SWEEP sf08_E,corner,drain,0,600,1200,0,0,0,20,1200,1
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+log outf=sf08_E_lf.log
+solve vdrain=0 name=drain vstep=0.02 vfinal=1.2 ac freq=1e6 direct
+log off
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+log outf=sf08_E_rf.log
+solve vdrain=0 name=drain vstep=0.02 vfinal=1.2 ac freq=1e9 direct
+log off
+
+# SWEEP sf09_d0100,pull_down,well,0,600,1200,0,100,0,25,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.1
+log outf=sf09_d0100_lf.log
+solve vwell=0 name=well vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf09_d0300,pull_down,well,0,600,1200,0,300,0,25,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.3
+log outf=sf09_d0300_lf.log
+solve vwell=0 name=well vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf09_d0600,pull_down,well,0,600,1200,0,600,0,25,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.6
+log outf=sf09_d0600_lf.log
+solve vwell=0 name=well vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf09_d0900,pull_down,well,0,600,1200,0,900,0,25,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.9
+log outf=sf09_d0900_lf.log
+solve vwell=0 name=well vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf09_d1200,pull_down,well,0,600,1200,0,1200,0,25,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+log outf=sf09_d1200_lf.log
+solve vwell=0 name=well vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf10_s0000,pull_up,gate,0,600,0,0,1200,0,25,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+log outf=sf10_s0000_lf.log
+solve vgate=0 name=gate vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf10_s0100,pull_up,gate,100,600,0,0,1200,0,25,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+log outf=sf10_s0100_lf.log
+solve vgate=0 name=gate vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf10_s0200,pull_up,gate,200,600,0,0,1200,0,25,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+log outf=sf10_s0200_lf.log
+solve vgate=0 name=gate vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf10_s0300,pull_up,gate,300,600,0,0,1200,0,25,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+log outf=sf10_s0300_lf.log
+solve vgate=0 name=gate vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf10_s0400,pull_up,gate,400,600,0,0,1200,0,25,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.4
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+log outf=sf10_s0400_lf.log
+solve vgate=0 name=gate vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf10_s0500,pull_up,gate,500,600,0,0,1200,0,25,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.5
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+log outf=sf10_s0500_lf.log
+solve vgate=0 name=gate vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf10_s0600,pull_up,gate,600,600,0,0,1200,0,25,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+log outf=sf10_s0600_lf.log
+solve vgate=0 name=gate vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf10_s0700,pull_up,gate,700,600,0,0,1200,0,25,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.7
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+log outf=sf10_s0700_lf.log
+solve vgate=0 name=gate vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf10_s0800,pull_up,gate,800,600,0,0,1200,0,25,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.8
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+log outf=sf10_s0800_lf.log
+solve vgate=0 name=gate vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf10_s0900,pull_up,gate,900,600,0,0,1200,0,25,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+log outf=sf10_s0900_lf.log
+solve vgate=0 name=gate vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf10_s1000,pull_up,gate,1000,600,0,0,1200,0,25,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+log outf=sf10_s1000_lf.log
+solve vgate=0 name=gate vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf10_s1100,pull_up,gate,1100,600,0,0,1200,0,25,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.1
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+log outf=sf10_s1100_lf.log
+solve vgate=0 name=gate vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf11_s0300_d0600,stack,gate,300,600,0,0,600,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.6
+log outf=sf11_s0300_d0600_lf.log
+solve vgate=0 name=gate vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf12_s0300_d0600,stack,well,300,600,1200,0,600,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.6
+log outf=sf12_s0300_d0600_lf.log
+solve vwell=0 name=well vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf11_s0300_d0900,stack,gate,300,600,0,0,900,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.9
+log outf=sf11_s0300_d0900_lf.log
+solve vgate=0 name=gate vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf12_s0300_d0900,stack,well,300,600,1200,0,900,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.9
+log outf=sf12_s0300_d0900_lf.log
+solve vwell=0 name=well vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf12_s0300_d1200,stack,well,300,600,1200,0,1200,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+log outf=sf12_s0300_d1200_lf.log
+solve vwell=0 name=well vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf11_s0600_d0900,stack,gate,600,600,0,0,900,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.9
+log outf=sf11_s0600_d0900_lf.log
+solve vgate=0 name=gate vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf12_s0600_d0900,stack,well,600,600,1200,0,900,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.9
+log outf=sf12_s0600_d0900_lf.log
+solve vwell=0 name=well vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf12_s0600_d1200,stack,well,600,600,1200,0,1200,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+log outf=sf12_s0600_d1200_lf.log
+solve vwell=0 name=well vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf12_s0900_d1200,stack,well,900,600,1200,0,1200,0,50,1200,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+log outf=sf12_s0900_d1200_lf.log
+solve vwell=0 name=well vstep=0.05 vfinal=1.2 ac freq=1e6 direct
+log off
+
+# SWEEP sf13_g0600_w0600,reverse,drain,1200,600,600,600,0,0,25,1200,1
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf13_g0600_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf13_g0600_w0600_rf.log
+solve vdrain=0 name=drain vstep=0.025 vfinal=1.2 ac freq=1e9 direct
+log off
+
+# SWEEP sf13_g1200_w0600,reverse,drain,1200,600,1200,600,0,0,25,1200,1
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf13_g1200_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf13_g1200_w0600_rf.log
+solve vdrain=0 name=drain vstep=0.025 vfinal=1.2 ac freq=1e9 direct
+log off
+
+# SWEEP sf13_g1200_w0000,reverse,drain,1200,600,1200,0,0,0,25,1200,1
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+log outf=sf13_g1200_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+log outf=sf13_g1200_w0000_rf.log
+solve vdrain=0 name=drain vstep=0.025 vfinal=1.2 ac freq=1e9 direct
+log off
+
+# SWEEP sf13_g0000_w1200,reverse,drain,1200,600,0,1200,0,0,25,1200,1
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf13_g0000_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf13_g0000_w1200_rf.log
+solve vdrain=0 name=drain vstep=0.025 vfinal=1.2 ac freq=1e9 direct
+log off
+
+# SWEEP sf14_g0000_w0000,reverse,drain,600,600,0,0,0,0,25,1200,1
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+log outf=sf14_g0000_w0000_lf.log
+solve vdrain=0 name=drain vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+log outf=sf14_g0000_w0000_rf.log
+solve vdrain=0 name=drain vstep=0.025 vfinal=1.2 ac freq=1e9 direct
+log off
+
+# SWEEP sf14_g1200_w1200,reverse,drain,600,600,1200,1200,0,0,25,1200,1
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf14_g1200_w1200_lf.log
+solve vdrain=0 name=drain vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+log outf=sf14_g1200_w1200_rf.log
+solve vdrain=0 name=drain vstep=0.025 vfinal=1.2 ac freq=1e9 direct
+log off
+
+# SWEEP sf14_g0600_w0600,reverse,drain,600,600,600,600,0,0,25,1200,1
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf14_g0600_w0600_lf.log
+solve vdrain=0 name=drain vstep=0.025 vfinal=1.2 ac freq=1e6 direct
+log off
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf14_g0600_w0600_rf.log
+solve vdrain=0 name=drain vstep=0.025 vfinal=1.2 ac freq=1e9 direct
+log off
+
+# SWEEP sf15_s0300_g0000_w0000,zero_crossing,drain,300,600,0,0,0,200,10,400,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.2
+log outf=sf15_s0300_g0000_w0000_lf.log
+solve vdrain=0.2 name=drain vstep=0.01 vfinal=0.4 ac freq=1e6 direct
+log off
+
+# SWEEP sf15_s0300_g1200_w1200,zero_crossing,drain,300,600,1200,1200,0,200,10,400,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.2
+log outf=sf15_s0300_g1200_w1200_lf.log
+solve vdrain=0.2 name=drain vstep=0.01 vfinal=0.4 ac freq=1e6 direct
+log off
+
+# SWEEP sf15_s0300_g1200_w0000,zero_crossing,drain,300,600,1200,0,0,200,10,400,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.2
+log outf=sf15_s0300_g1200_w0000_lf.log
+solve vdrain=0.2 name=drain vstep=0.01 vfinal=0.4 ac freq=1e6 direct
+log off
+
+# SWEEP sf15_s0300_g0600_w0600,zero_crossing,drain,300,600,600,600,0,200,10,400,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.3
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.2
+log outf=sf15_s0300_g0600_w0600_lf.log
+solve vdrain=0.2 name=drain vstep=0.01 vfinal=0.4 ac freq=1e6 direct
+log off
+
+# SWEEP sf15_s0600_g0000_w0000,zero_crossing,drain,600,600,0,0,0,500,10,700,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.5
+log outf=sf15_s0600_g0000_w0000_lf.log
+solve vdrain=0.5 name=drain vstep=0.01 vfinal=0.7 ac freq=1e6 direct
+log off
+
+# SWEEP sf15_s0600_g1200_w1200,zero_crossing,drain,600,600,1200,1200,0,500,10,700,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.5
+log outf=sf15_s0600_g1200_w1200_lf.log
+solve vdrain=0.5 name=drain vstep=0.01 vfinal=0.7 ac freq=1e6 direct
+log off
+
+# SWEEP sf15_s0600_g1200_w0000,zero_crossing,drain,600,600,1200,0,0,500,10,700,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.5
+log outf=sf15_s0600_g1200_w0000_lf.log
+solve vdrain=0.5 name=drain vstep=0.01 vfinal=0.7 ac freq=1e6 direct
+log off
+
+# SWEEP sf15_s0600_g0600_w0600,zero_crossing,drain,600,600,600,600,0,500,10,700,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.5
+log outf=sf15_s0600_g0600_w0600_lf.log
+solve vdrain=0.5 name=drain vstep=0.01 vfinal=0.7 ac freq=1e6 direct
+log off
+
+# SWEEP sf15_s0900_g0000_w0000,zero_crossing,drain,900,600,0,0,0,800,10,1000,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.8
+log outf=sf15_s0900_g0000_w0000_lf.log
+solve vdrain=0.8 name=drain vstep=0.01 vfinal=1 ac freq=1e6 direct
+log off
+
+# SWEEP sf15_s0900_g1200_w1200,zero_crossing,drain,900,600,1200,1200,0,800,10,1000,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.8
+log outf=sf15_s0900_g1200_w1200_lf.log
+solve vdrain=0.8 name=drain vstep=0.01 vfinal=1 ac freq=1e6 direct
+log off
+
+# SWEEP sf15_s0900_g1200_w0000,zero_crossing,drain,900,600,1200,0,0,800,10,1000,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.8
+log outf=sf15_s0900_g1200_w0000_lf.log
+solve vdrain=0.8 name=drain vstep=0.01 vfinal=1 ac freq=1e6 direct
+log off
+
+# SWEEP sf15_s0900_g0600_w0600,zero_crossing,drain,900,600,600,600,0,800,10,1000,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.9
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.8
+log outf=sf15_s0900_g0600_w0600_lf.log
+solve vdrain=0.8 name=drain vstep=0.01 vfinal=1 ac freq=1e6 direct
+log off
+
+# SWEEP sf20_g0150_w0150,validation,drain,150,600,150,150,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.15
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.15
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.15
+solve vdrain=0.025
+log outf=sf20_g0150_w0150_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf20_g0150_w0450,validation,drain,150,600,150,450,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.15
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.15
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.45
+solve vdrain=0.025
+log outf=sf20_g0150_w0450_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf20_g0150_w0750,validation,drain,150,600,150,750,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.15
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.15
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.75
+solve vdrain=0.025
+log outf=sf20_g0150_w0750_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf20_g0150_w1050,validation,drain,150,600,150,1050,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.15
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.15
+solve vwell=0.05 name=well vstep=0.05 vfinal=1.05
+solve vdrain=0.025
+log outf=sf20_g0150_w1050_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf20_g0450_w0150,validation,drain,150,600,450,150,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.15
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.45
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.15
+solve vdrain=0.025
+log outf=sf20_g0450_w0150_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf20_g0450_w0450,validation,drain,150,600,450,450,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.15
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.45
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.45
+solve vdrain=0.025
+log outf=sf20_g0450_w0450_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf20_g0450_w0750,validation,drain,150,600,450,750,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.15
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.45
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.75
+solve vdrain=0.025
+log outf=sf20_g0450_w0750_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf20_g0450_w1050,validation,drain,150,600,450,1050,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.15
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.45
+solve vwell=0.05 name=well vstep=0.05 vfinal=1.05
+solve vdrain=0.025
+log outf=sf20_g0450_w1050_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf20_g0750_w0150,validation,drain,150,600,750,150,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.15
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.75
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.15
+solve vdrain=0.025
+log outf=sf20_g0750_w0150_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf20_g0750_w0450,validation,drain,150,600,750,450,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.15
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.75
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.45
+solve vdrain=0.025
+log outf=sf20_g0750_w0450_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf20_g0750_w0750,validation,drain,150,600,750,750,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.15
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.75
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.75
+solve vdrain=0.025
+log outf=sf20_g0750_w0750_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf20_g0750_w1050,validation,drain,150,600,750,1050,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.15
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.75
+solve vwell=0.05 name=well vstep=0.05 vfinal=1.05
+solve vdrain=0.025
+log outf=sf20_g0750_w1050_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf20_g1050_w0150,validation,drain,150,600,1050,150,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.15
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.05
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.15
+solve vdrain=0.025
+log outf=sf20_g1050_w0150_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf20_g1050_w0450,validation,drain,150,600,1050,450,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.15
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.05
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.45
+solve vdrain=0.025
+log outf=sf20_g1050_w0450_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf20_g1050_w0750,validation,drain,150,600,1050,750,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.15
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.05
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.75
+solve vdrain=0.025
+log outf=sf20_g1050_w0750_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf20_g1050_w1050,validation,drain,150,600,1050,1050,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.15
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.05
+solve vwell=0.05 name=well vstep=0.05 vfinal=1.05
+solve vdrain=0.025
+log outf=sf20_g1050_w1050_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf21_g0150_w0150,validation,drain,450,600,150,150,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.45
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.15
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.15
+solve vdrain=0.025
+log outf=sf21_g0150_w0150_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf21_g0150_w0450,validation,drain,450,600,150,450,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.45
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.15
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.45
+solve vdrain=0.025
+log outf=sf21_g0150_w0450_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf21_g0150_w0750,validation,drain,450,600,150,750,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.45
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.15
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.75
+solve vdrain=0.025
+log outf=sf21_g0150_w0750_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf21_g0150_w1050,validation,drain,450,600,150,1050,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.45
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.15
+solve vwell=0.05 name=well vstep=0.05 vfinal=1.05
+solve vdrain=0.025
+log outf=sf21_g0150_w1050_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf21_g0450_w0150,validation,drain,450,600,450,150,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.45
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.45
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.15
+solve vdrain=0.025
+log outf=sf21_g0450_w0150_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf21_g0450_w0450,validation,drain,450,600,450,450,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.45
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.45
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.45
+solve vdrain=0.025
+log outf=sf21_g0450_w0450_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf21_g0450_w0750,validation,drain,450,600,450,750,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.45
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.45
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.75
+solve vdrain=0.025
+log outf=sf21_g0450_w0750_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf21_g0450_w1050,validation,drain,450,600,450,1050,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.45
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.45
+solve vwell=0.05 name=well vstep=0.05 vfinal=1.05
+solve vdrain=0.025
+log outf=sf21_g0450_w1050_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf21_g0750_w0150,validation,drain,450,600,750,150,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.45
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.75
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.15
+solve vdrain=0.025
+log outf=sf21_g0750_w0150_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf21_g0750_w0450,validation,drain,450,600,750,450,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.45
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.75
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.45
+solve vdrain=0.025
+log outf=sf21_g0750_w0450_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf21_g0750_w0750,validation,drain,450,600,750,750,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.45
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.75
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.75
+solve vdrain=0.025
+log outf=sf21_g0750_w0750_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf21_g0750_w1050,validation,drain,450,600,750,1050,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.45
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.75
+solve vwell=0.05 name=well vstep=0.05 vfinal=1.05
+solve vdrain=0.025
+log outf=sf21_g0750_w1050_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf21_g1050_w0150,validation,drain,450,600,1050,150,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.45
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.05
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.15
+solve vdrain=0.025
+log outf=sf21_g1050_w0150_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf21_g1050_w0450,validation,drain,450,600,1050,450,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.45
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.05
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.45
+solve vdrain=0.025
+log outf=sf21_g1050_w0450_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf21_g1050_w0750,validation,drain,450,600,1050,750,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.45
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.05
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.75
+solve vdrain=0.025
+log outf=sf21_g1050_w0750_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf21_g1050_w1050,validation,drain,450,600,1050,1050,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.45
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.05
+solve vwell=0.05 name=well vstep=0.05 vfinal=1.05
+solve vdrain=0.025
+log outf=sf21_g1050_w1050_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf22_g0150_w0150,validation,drain,750,600,150,150,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.75
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.15
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.15
+solve vdrain=0.025
+log outf=sf22_g0150_w0150_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf22_g0150_w0450,validation,drain,750,600,150,450,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.75
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.15
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.45
+solve vdrain=0.025
+log outf=sf22_g0150_w0450_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf22_g0150_w0750,validation,drain,750,600,150,750,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.75
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.15
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.75
+solve vdrain=0.025
+log outf=sf22_g0150_w0750_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf22_g0150_w1050,validation,drain,750,600,150,1050,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.75
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.15
+solve vwell=0.05 name=well vstep=0.05 vfinal=1.05
+solve vdrain=0.025
+log outf=sf22_g0150_w1050_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf22_g0450_w0150,validation,drain,750,600,450,150,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.75
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.45
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.15
+solve vdrain=0.025
+log outf=sf22_g0450_w0150_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf22_g0450_w0450,validation,drain,750,600,450,450,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.75
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.45
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.45
+solve vdrain=0.025
+log outf=sf22_g0450_w0450_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf22_g0450_w0750,validation,drain,750,600,450,750,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.75
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.45
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.75
+solve vdrain=0.025
+log outf=sf22_g0450_w0750_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf22_g0450_w1050,validation,drain,750,600,450,1050,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.75
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.45
+solve vwell=0.05 name=well vstep=0.05 vfinal=1.05
+solve vdrain=0.025
+log outf=sf22_g0450_w1050_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf22_g0750_w0150,validation,drain,750,600,750,150,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.75
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.75
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.15
+solve vdrain=0.025
+log outf=sf22_g0750_w0150_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf22_g0750_w0450,validation,drain,750,600,750,450,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.75
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.75
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.45
+solve vdrain=0.025
+log outf=sf22_g0750_w0450_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf22_g0750_w0750,validation,drain,750,600,750,750,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.75
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.75
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.75
+solve vdrain=0.025
+log outf=sf22_g0750_w0750_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf22_g0750_w1050,validation,drain,750,600,750,1050,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.75
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.75
+solve vwell=0.05 name=well vstep=0.05 vfinal=1.05
+solve vdrain=0.025
+log outf=sf22_g0750_w1050_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf22_g1050_w0150,validation,drain,750,600,1050,150,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.75
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.05
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.15
+solve vdrain=0.025
+log outf=sf22_g1050_w0150_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf22_g1050_w0450,validation,drain,750,600,1050,450,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.75
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.05
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.45
+solve vdrain=0.025
+log outf=sf22_g1050_w0450_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf22_g1050_w0750,validation,drain,750,600,1050,750,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.75
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.05
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.75
+solve vdrain=0.025
+log outf=sf22_g1050_w0750_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf22_g1050_w1050,validation,drain,750,600,1050,1050,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.75
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.05
+solve vwell=0.05 name=well vstep=0.05 vfinal=1.05
+solve vdrain=0.025
+log outf=sf22_g1050_w1050_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf23_g0150_w0150,validation,drain,1050,600,150,150,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.05
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.15
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.15
+solve vdrain=0.025
+log outf=sf23_g0150_w0150_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf23_g0150_w0450,validation,drain,1050,600,150,450,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.05
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.15
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.45
+solve vdrain=0.025
+log outf=sf23_g0150_w0450_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf23_g0150_w0750,validation,drain,1050,600,150,750,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.05
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.15
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.75
+solve vdrain=0.025
+log outf=sf23_g0150_w0750_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf23_g0150_w1050,validation,drain,1050,600,150,1050,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.05
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.15
+solve vwell=0.05 name=well vstep=0.05 vfinal=1.05
+solve vdrain=0.025
+log outf=sf23_g0150_w1050_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf23_g0450_w0150,validation,drain,1050,600,450,150,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.05
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.45
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.15
+solve vdrain=0.025
+log outf=sf23_g0450_w0150_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf23_g0450_w0450,validation,drain,1050,600,450,450,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.05
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.45
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.45
+solve vdrain=0.025
+log outf=sf23_g0450_w0450_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf23_g0450_w0750,validation,drain,1050,600,450,750,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.05
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.45
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.75
+solve vdrain=0.025
+log outf=sf23_g0450_w0750_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf23_g0450_w1050,validation,drain,1050,600,450,1050,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.05
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.45
+solve vwell=0.05 name=well vstep=0.05 vfinal=1.05
+solve vdrain=0.025
+log outf=sf23_g0450_w1050_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf23_g0750_w0150,validation,drain,1050,600,750,150,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.05
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.75
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.15
+solve vdrain=0.025
+log outf=sf23_g0750_w0150_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf23_g0750_w0450,validation,drain,1050,600,750,450,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.05
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.75
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.45
+solve vdrain=0.025
+log outf=sf23_g0750_w0450_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf23_g0750_w0750,validation,drain,1050,600,750,750,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.05
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.75
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.75
+solve vdrain=0.025
+log outf=sf23_g0750_w0750_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf23_g0750_w1050,validation,drain,1050,600,750,1050,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.05
+solve vgate=0.05 name=gate vstep=0.05 vfinal=0.75
+solve vwell=0.05 name=well vstep=0.05 vfinal=1.05
+solve vdrain=0.025
+log outf=sf23_g0750_w1050_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf23_g1050_w0150,validation,drain,1050,600,1050,150,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.05
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.05
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.15
+solve vdrain=0.025
+log outf=sf23_g1050_w0150_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf23_g1050_w0450,validation,drain,1050,600,1050,450,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.05
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.05
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.45
+solve vdrain=0.025
+log outf=sf23_g1050_w0450_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf23_g1050_w0750,validation,drain,1050,600,1050,750,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.05
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.05
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.75
+solve vdrain=0.025
+log outf=sf23_g1050_w0750_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf23_g1050_w1050,validation,drain,1050,600,1050,1050,0,25,100,1125,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.05
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.05
+solve vwell=0.05 name=well vstep=0.05 vfinal=1.05
+solve vdrain=0.025
+log outf=sf23_g1050_w1050_lf.log
+solve vdrain=0.025 name=drain vstep=0.1 vfinal=1.125 ac freq=1e6 direct
+log off
+
+# SWEEP sf24_d0250,validation,well,0,600,1200,0,250,12,25,1187,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.05 name=drain vstep=0.05 vfinal=0.25
+solve vwell=0.012
+log outf=sf24_d0250_lf.log
+solve vwell=0.012 name=well vstep=0.025 vfinal=1.187 ac freq=1e6 direct
+log off
+
+# SWEEP sf24_d0450,validation,well,0,600,1200,0,450,12,25,1187,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.05 name=drain vstep=0.05 vfinal=0.45
+solve vwell=0.012
+log outf=sf24_d0450_lf.log
+solve vwell=0.012 name=well vstep=0.025 vfinal=1.187 ac freq=1e6 direct
+log off
+
+# SWEEP sf24_d0750,validation,well,0,600,1200,0,750,12,25,1187,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.05 name=drain vstep=0.05 vfinal=0.75
+solve vwell=0.012
+log outf=sf24_d0750_lf.log
+solve vwell=0.012 name=well vstep=0.025 vfinal=1.187 ac freq=1e6 direct
+log off
+
+# SWEEP sf24_d1050,validation,well,0,600,1200,0,1050,12,25,1187,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.05 name=drain vstep=0.05 vfinal=1.05
+solve vwell=0.012
+log outf=sf24_d1050_lf.log
+solve vwell=0.012 name=well vstep=0.025 vfinal=1.187 ac freq=1e6 direct
+log off
+
+# SWEEP sf25_s0150,validation,gate,150,600,0,0,1200,12,25,1187,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.15
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+solve vgate=0.012
+log outf=sf25_s0150_lf.log
+solve vgate=0.012 name=gate vstep=0.025 vfinal=1.187 ac freq=1e6 direct
+log off
+
+# SWEEP sf25_s0350,validation,gate,350,600,0,0,1200,12,25,1187,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.35
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+solve vgate=0.012
+log outf=sf25_s0350_lf.log
+solve vgate=0.012 name=gate vstep=0.025 vfinal=1.187 ac freq=1e6 direct
+log off
+
+# SWEEP sf25_s0550,validation,gate,550,600,0,0,1200,12,25,1187,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.55
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+solve vgate=0.012
+log outf=sf25_s0550_lf.log
+solve vgate=0.012 name=gate vstep=0.025 vfinal=1.187 ac freq=1e6 direct
+log off
+
+# SWEEP sf25_s0750,validation,gate,750,600,0,0,1200,12,25,1187,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.75
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+solve vgate=0.012
+log outf=sf25_s0750_lf.log
+solve vgate=0.012 name=gate vstep=0.025 vfinal=1.187 ac freq=1e6 direct
+log off
+
+# SWEEP sf25_s0950,validation,gate,950,600,0,0,1200,12,25,1187,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=0.95
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+solve vgate=0.012
+log outf=sf25_s0950_lf.log
+solve vgate=0.012 name=gate vstep=0.025 vfinal=1.187 ac freq=1e6 direct
+log off
+
+# SWEEP sf25_s1150,validation,gate,1150,600,0,0,1200,12,25,1187,0
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.15
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=1.2
+solve vgate=0.012
+log outf=sf25_s1150_lf.log
+solve vgate=0.012 name=gate vstep=0.025 vfinal=1.187 ac freq=1e6 direct
+log off
+
+quit

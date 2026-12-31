@@ -1,0 +1,18 @@
+// Standalone bench reconstructed from the measured stimulus. Run in this directory.
+simulator lang=spectre
+include "../CMOS_Model/22nm_PTM_LP.scs" section=22nm
+include "PTM22_gates.scs"
+include "IF_NEURON4bit_MOS_SYNC_RST.scs"
+
+VDD (vdd 0) vsource dc=0.95
+VTheta (theta_hi 0) vsource dc=0.95
+V1 (rst 0) vsource type=pwl wave=[0 0.95 333.333333p 0.95 358.333333p 0]
+V12 (clock 0) vsource type=pulse val0=0 val1=0.95 delay=55.555556p rise=5p fall=5p width=50.555556p period=111.111111p
+V19 (spike_in 0) vsource type=pulse val0=0 val1=0.95 delay=390p rise=5p fall=5p width=125p period=222.222222p
+XIF (clock spike_in rst theta_hi theta_hi 0 0 Q0 Q1 Q2 Q3 spike_out vdd 0) IF_NEURON4bit_MOS_SYNC_RST
+
+simOptions options temp=26.85
+save clock spike_in rst theta_hi Q0 Q1 Q2 Q3 spike_out
+save VDD:p VTheta:p V1:p V12:p V19:p
+save XIF.ge XIF.fire_d XIF.keep_sum XIF.d0 XIF.d1 XIF.d2 XIF.d3
+tr1 tran stop=4.12n maxstep=0.5p errpreset=conservative

@@ -1,0 +1,42 @@
+simulator lang=spectre
+
+// Clock-aligned input. The counter and firing flag update together.
+// Active-high rst masks the outputs and clears all five registers on a rising edge.
+// The gates are in PTM22_gates.scs. Use section 22nm of 22nm_PTM_LP.scs.
+subckt IF_NEURON4bit_MOS_SYNC_RST (clk spike_in rst t0 t1 t2 t3 q0 q1 q2 q3 spike_out vdd gnd)
+  // Add spike_in to the registered count and compare the sum with the threshold.
+  Xu_add4 (state0 state1 state2 state3 gnd gnd gnd gnd spike_in s0 s1 s2 s3 cout_unused vdd gnd) PTM22_RIPPLE_ADDER4
+  Xu_cmp4 (s0 s1 s2 s3 t0 t1 t2 t3 gt eq lt vdd gnd) PTM22_COMPARATOR4bit
+
+  // ge = (sum >= threshold). Reset overrides firing and inhibits loading the sum.
+  Xu_ge_nor (gt eq ge_n vdd gnd) PTM22_NOR_GATE
+  Xu_ge (ge_n ge vdd gnd) PTM22_NOT_GATE
+  Xu_fire_d (ge_n rst fire_d vdd gnd) PTM22_NOR_GATE
+  Xu_keep_sum (ge rst keep_sum vdd gnd) PTM22_NOR_GATE
+
+  // d[i] = sum[i] AND keep_sum.
+  Xu_mask0 (s0 keep_sum z0 vdd gnd) PTM22_NAND_GATE
+  Xu_mask1 (s1 keep_sum z1 vdd gnd) PTM22_NAND_GATE
+  Xu_mask2 (s2 keep_sum z2 vdd gnd) PTM22_NAND_GATE
+  Xu_mask3 (s3 keep_sum z3 vdd gnd) PTM22_NAND_GATE
+  Xu_d0 (z0 d0 vdd gnd) PTM22_NOT_GATE
+  Xu_d1 (z1 d1 vdd gnd) PTM22_NOT_GATE
+  Xu_d2 (z2 d2 vdd gnd) PTM22_NOT_GATE
+  Xu_d3 (z3 d3 vdd gnd) PTM22_NOT_GATE
+
+  // Four counter registers and the firing register.
+  Xff0 (d0 clk state0 qb0 vdd gnd) PTM22_DFF
+  Xff1 (d1 clk state1 qb1 vdd gnd) PTM22_DFF
+  Xff2 (d2 clk state2 qb2 vdd gnd) PTM22_DFF
+  Xff3 (d3 clk state3 qb3 vdd gnd) PTM22_DFF
+  Xu_spikeff (fire_d clk fire_q fire_qb vdd gnd) PTM22_DFF
+
+  // Hold all external outputs low while rst is high.
+  Xu_q0 (qb0 rst q0 vdd gnd) PTM22_NOR_GATE
+  Xu_q1 (qb1 rst q1 vdd gnd) PTM22_NOR_GATE
+  Xu_q2 (qb2 rst q2 vdd gnd) PTM22_NOR_GATE
+  Xu_q3 (qb3 rst q3 vdd gnd) PTM22_NOR_GATE
+  Xu_rst_n (rst rst_n vdd gnd) PTM22_NOT_GATE
+  Xu_spike_n (fire_q rst_n spike_n vdd gnd) PTM22_NAND_GATE
+  Xu_spike_out (spike_n spike_out vdd gnd) PTM22_NOT_GATE
+ends IF_NEURON4bit_MOS_SYNC_RST

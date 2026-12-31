@@ -1,0 +1,31 @@
+# Run in a clean folder with the same sfed.str used for not_gate_silvaco2.
+# One 25 GHz cycle with the transport settings from the 300 K extraction.
+go atlas simflags = "-p 8"
+
+.begin
+v1		vdd		0		0v
+v2		bg		0		0.6v
+v3		in		0		0v   pulse  0    1.2v   0  1ps  1ps  20ps  40ps
+
+Ann0	vdd=drain 	out=source	in=gate        0=well        bg=bulk        width=1          infile=sfed.str
+Ann1	out=drain         0=source     vdd=gate       in=well        bg=bulk        width=1          infile=sfed.str
+
+.numeric vchange=0.1  toltr=1e-3  toldc=1e-3  lte=0.001  dtmin=0.5e-16  imaxdc=40  imaxtr=40  VMAX=1.8  VMIN=-0.5
+.options  M2LN  print relpot  write=10
+
+.log  outfile=sfed_matched
+.DC  v1  0  1.2  0.04
+.tran  0.1ps  40ps
+.end
+
+models device=Ann0 conmob srh auger fermidirac auggen consrh bgn fldmob print temperature=300
+contact  name=gate  workfun=4.7  device=Ann0
+contact  name=well  workfun=4.7  device=Ann0
+
+models device=Ann1 conmob srh auger fermidirac auggen consrh bgn fldmob print temperature=300
+contact  name=gate  workfun=4.7  device=Ann1
+contact  name=well  workfun=4.7  device=Ann1
+method		newton   trap maxtrap=30 itlimit=80
+
+go atlas
+quit

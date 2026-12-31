@@ -1,0 +1,130 @@
+simulator lang=spectre
+
+// CMOS gate hierarchy from the project MOS/Neuron sources.
+// BSIM4 device order is drain, gate, source, bulk. Each device uses W=1 um, L=22 nm.
+// The explicit dimensions are a symmetric reference sizing assumption.
+subckt PTM22_NOT_GATE (in out vdd gnd)
+  Mpmos1 (out in vdd vdd) pmos_lp_22 w=1u l=22n
+  Mnmos1 (out in gnd gnd) nmos_lp_22 w=1u l=22n
+ends PTM22_NOT_GATE
+
+subckt PTM22_NAND_GATE (in1 in2 out vdd gnd)
+  MPMOS1 (out in1 vdd vdd) pmos_lp_22 w=1u l=22n
+  MPMOS2 (out in2 vdd vdd) pmos_lp_22 w=1u l=22n
+  MNMOS1 (out in1 node1 gnd) nmos_lp_22 w=1u l=22n
+  MNMOS2 (node1 in2 gnd gnd) nmos_lp_22 w=1u l=22n
+ends PTM22_NAND_GATE
+
+subckt PTM22_NOR_GATE (in1 in2 out vdd gnd)
+  MPMOS1 (node1 in1 vdd vdd) pmos_lp_22 w=1u l=22n
+  MPMOS2 (out in2 node1 vdd) pmos_lp_22 w=1u l=22n
+  MNMOS1 (out in2 gnd gnd) nmos_lp_22 w=1u l=22n
+  MNMOS2 (out in1 gnd gnd) nmos_lp_22 w=1u l=22n
+ends PTM22_NOR_GATE
+
+subckt PTM22_XOR_GATE (in1 in2 out vdd gnd)
+  Xnand1 (in1 in2 n1 vdd gnd) PTM22_NAND_GATE
+  Xnand2 (in1 n1 n2 vdd gnd) PTM22_NAND_GATE
+  Xnand3 (in2 n1 n3 vdd gnd) PTM22_NAND_GATE
+  Xnand4 (n2 n3 out vdd gnd) PTM22_NAND_GATE
+ends PTM22_XOR_GATE
+
+subckt PTM22_HALF_ADDER (in1 in2 sum carry vdd gnd)
+  Xxor1 (in1 in2 sum vdd gnd) PTM22_XOR_GATE
+  Xnand1 (in1 in2 nand_out vdd gnd) PTM22_NAND_GATE
+  Xnot1 (nand_out carry vdd gnd) PTM22_NOT_GATE
+ends PTM22_HALF_ADDER
+
+subckt PTM22_FULL_ADDER (in1 in2 cin sum cout vdd gnd)
+  Xha1 (in1 in2 sum1 carry1 vdd gnd) PTM22_HALF_ADDER
+  Xha2 (sum1 cin sum carry2 vdd gnd) PTM22_HALF_ADDER
+  Xnor1 (carry1 carry2 nor_out vdd gnd) PTM22_NOR_GATE
+  Xnot1 (nor_out cout vdd gnd) PTM22_NOT_GATE
+ends PTM22_FULL_ADDER
+
+subckt PTM22_RIPPLE_ADDER4 (a0 a1 a2 a3 b0 b1 b2 b3 cin s0 s1 s2 s3 cout vdd gnd)
+  Xfa0 (a0 b0 cin s0 c1 vdd gnd) PTM22_FULL_ADDER
+  Xfa1 (a1 b1 c1 s1 c2 vdd gnd) PTM22_FULL_ADDER
+  Xfa2 (a2 b2 c2 s2 c3 vdd gnd) PTM22_FULL_ADDER
+  Xfa3 (a3 b3 c3 s3 cout vdd gnd) PTM22_FULL_ADDER
+ends PTM22_RIPPLE_ADDER4
+
+subckt PTM22_COMPARATOR4bit (a0 a1 a2 a3 b0 b1 b2 b3 gt eq lt vdd gnd)
+  Xinv_b0 (b0 nb0 vdd gnd) PTM22_NOT_GATE
+  Xinv_b1 (b1 nb1 vdd gnd) PTM22_NOT_GATE
+  Xinv_b2 (b2 nb2 vdd gnd) PTM22_NOT_GATE
+  Xinv_b3 (b3 nb3 vdd gnd) PTM22_NOT_GATE
+  Xinv_a0 (a0 na0 vdd gnd) PTM22_NOT_GATE
+  Xinv_a1 (a1 na1 vdd gnd) PTM22_NOT_GATE
+  Xinv_a2 (a2 na2 vdd gnd) PTM22_NOT_GATE
+  Xinv_a3 (a3 na3 vdd gnd) PTM22_NOT_GATE
+  Xxg0 (a0 b0 x0 vdd gnd) PTM22_XOR_GATE
+  Xxg1 (a1 b1 x1 vdd gnd) PTM22_XOR_GATE
+  Xxg2 (a2 b2 x2 vdd gnd) PTM22_XOR_GATE
+  Xxg3 (a3 b3 x3 vdd gnd) PTM22_XOR_GATE
+  Xnx0 (x0 e0 vdd gnd) PTM22_NOT_GATE
+  Xnx1 (x1 e1 vdd gnd) PTM22_NOT_GATE
+  Xnx2 (x2 e2 vdd gnd) PTM22_NOT_GATE
+  Xnx3 (x3 e3 vdd gnd) PTM22_NOT_GATE
+  Xg_e32 (e3 e2 n_e32 vdd gnd) PTM22_NAND_GATE
+  Xi_e32 (n_e32 e32 vdd gnd) PTM22_NOT_GATE
+  Xg_e321 (e32 e1 n_e321 vdd gnd) PTM22_NAND_GATE
+  Xi_e321 (n_e321 e321 vdd gnd) PTM22_NOT_GATE
+  Xg_e10_n (e1 e0 n_e10 vdd gnd) PTM22_NAND_GATE
+  Xg_e10 (n_e10 e10 vdd gnd) PTM22_NOT_GATE
+  Xg_eq_and (e32 e10 n_eq_and vdd gnd) PTM22_NAND_GATE
+  Xg_eq_out (n_eq_and eq vdd gnd) PTM22_NOT_GATE
+  Xg_t3_n (a3 nb3 n_t3 vdd gnd) PTM22_NAND_GATE
+  Xg_t3 (n_t3 t3 vdd gnd) PTM22_NOT_GATE
+  Xg_e3a2_n (e3 a2 n_e3a2 vdd gnd) PTM22_NAND_GATE
+  Xg_e3a2 (n_e3a2 e3a2 vdd gnd) PTM22_NOT_GATE
+  Xg_t2_n (e3a2 nb2 n_t2 vdd gnd) PTM22_NAND_GATE
+  Xg_t2 (n_t2 t2 vdd gnd) PTM22_NOT_GATE
+  Xg_e32a1_n (e32 a1 n_e32a1 vdd gnd) PTM22_NAND_GATE
+  Xg_e32a1 (n_e32a1 e32a1 vdd gnd) PTM22_NOT_GATE
+  Xg_t1_n (e32a1 nb1 n_t1 vdd gnd) PTM22_NAND_GATE
+  Xg_t1 (n_t1 t1 vdd gnd) PTM22_NOT_GATE
+  Xg_e321a0_n (e321 a0 n_e321a0 vdd gnd) PTM22_NAND_GATE
+  Xg_e321a0 (n_e321a0 e321a0 vdd gnd) PTM22_NOT_GATE
+  Xg_t0_n (e321a0 nb0 n_t0 vdd gnd) PTM22_NAND_GATE
+  Xg_t0 (n_t0 t0 vdd gnd) PTM22_NOT_GATE
+  Xg_or_gt_a (t3 t2 n_or_gt_a vdd gnd) PTM22_NOR_GATE
+  Xi_or_gt_a (n_or_gt_a or_gt_a vdd gnd) PTM22_NOT_GATE
+  Xg_or_gt_b (t1 t0 n_or_gt_b vdd gnd) PTM22_NOR_GATE
+  Xi_or_gt_b (n_or_gt_b or_gt_b vdd gnd) PTM22_NOT_GATE
+  Xg_gt_nor (or_gt_a or_gt_b n_gt vdd gnd) PTM22_NOR_GATE
+  Xi_gt (n_gt gt vdd gnd) PTM22_NOT_GATE
+  Xg_l3_n (na3 b3 n_l3 vdd gnd) PTM22_NAND_GATE
+  Xg_l3 (n_l3 l3 vdd gnd) PTM22_NOT_GATE
+  Xg_e3na2_n (e3 na2 n_e3na2 vdd gnd) PTM22_NAND_GATE
+  Xg_e3na2 (n_e3na2 e3na2 vdd gnd) PTM22_NOT_GATE
+  Xg_l2_n (e3na2 b2 n_l2 vdd gnd) PTM22_NAND_GATE
+  Xg_l2 (n_l2 l2 vdd gnd) PTM22_NOT_GATE
+  Xg_e32na1_n (e32 na1 n_e32na1 vdd gnd) PTM22_NAND_GATE
+  Xg_e32na1 (n_e32na1 e32na1 vdd gnd) PTM22_NOT_GATE
+  Xg_l1_n (e32na1 b1 n_l1 vdd gnd) PTM22_NAND_GATE
+  Xg_l1 (n_l1 l1 vdd gnd) PTM22_NOT_GATE
+  Xg_e321na0_n (e321 na0 n_e321na0 vdd gnd) PTM22_NAND_GATE
+  Xg_e321na0 (n_e321na0 e321na0 vdd gnd) PTM22_NOT_GATE
+  Xg_l0_n (e321na0 b0 n_l0 vdd gnd) PTM22_NAND_GATE
+  Xg_l0 (n_l0 l0 vdd gnd) PTM22_NOT_GATE
+  Xg_or_lt_a (l3 l2 n_or_lt_a vdd gnd) PTM22_NOR_GATE
+  Xi_or_lt_a (n_or_lt_a or_lt_a vdd gnd) PTM22_NOT_GATE
+  Xg_or_lt_b (l1 l0 n_or_lt_b vdd gnd) PTM22_NOR_GATE
+  Xi_or_lt_b (n_or_lt_b or_lt_b vdd gnd) PTM22_NOT_GATE
+  Xg_lt_nor (or_lt_a or_lt_b n_lt vdd gnd) PTM22_NOR_GATE
+  Xi_lt (n_lt lt vdd gnd) PTM22_NOT_GATE
+ends PTM22_COMPARATOR4bit
+
+subckt PTM22_DFF (d clk q qb vdd gnd)
+  Xinv_d (d d_b vdd gnd) PTM22_NOT_GATE
+  Xinv_clk (clk clk_b vdd gnd) PTM22_NOT_GATE
+  Xn_s1 (d clk_b s1 vdd gnd) PTM22_NAND_GATE
+  Xn_r1 (d_b clk_b r1 vdd gnd) PTM22_NAND_GATE
+  Xn_mq (s1 m_qb m_q vdd gnd) PTM22_NAND_GATE
+  Xn_mqb (r1 m_q m_qb vdd gnd) PTM22_NAND_GATE
+  Xn_s2 (m_q clk s2 vdd gnd) PTM22_NAND_GATE
+  Xn_r2 (m_qb clk r2 vdd gnd) PTM22_NAND_GATE
+  Xn_q (s2 qb q vdd gnd) PTM22_NAND_GATE
+  Xn_qb (r2 q qb vdd gnd) PTM22_NAND_GATE
+ends PTM22_DFF

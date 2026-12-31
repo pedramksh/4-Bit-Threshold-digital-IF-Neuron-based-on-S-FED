@@ -1,0 +1,18 @@
+// Standalone bench reconstructed from the measured stimulus. Run in this directory.
+simulator lang=spectre
+include "../SFED_Model/v3/SFED_25nm.scs"
+include "sfed_cells.scs"
+
+VDD (vdd 0) vsource dc=1.2
+VTheta (theta_hi 0) vsource dc=1.2
+VBulk (bulk 0) vsource dc=0.6
+V1 (rst 0) vsource type=pwl wave=[0 1.2 3n 1.2 3.025n 0]
+V12 (clock 0) vsource type=pulse val0=0 val1=1.2 delay=510p rise=5p fall=5p width=495p period=1n
+V19 (spike_in 0) vsource type=pulse val0=0 val1=1.2 delay=3.81n rise=5p fall=5p width=995p period=2n
+XIF (clock spike_in rst theta_hi theta_hi 0 0 Q0 Q1 Q2 Q3 spike_out vdd 0 bulk) IF_NEURON4bit_SYNC_RST
+
+simOptions options temp=26.85
+save clock spike_in rst theta_hi Q0 Q1 Q2 Q3 spike_out
+save VDD:p VTheta:p V1:p V12:p V19:p VBulk:p
+save XIF.ge XIF.fire_d XIF.keep_sum XIF.d0 XIF.d1 XIF.d2 XIF.d3
+tr1 tran stop=37n maxstep=0.5p errpreset=conservative

@@ -1,0 +1,1304 @@
+# Reviewed quick deck. Run python extract_sfed.py here after DeckBuild.
+
+
+# All grids below are part of this deck. The extractor reads their metadata.
+
+# GRID id,group,T_K,width_um,gate_nm,gap_nm,tox_nm,Vs,Vb,gate0_mV,gateStep_mV,Ng,drain0_mV,drainStep_mV,Nd,RF
+
+# GRID sf00,pilot,300,1,10,5,0.8,0.0,0.6,600,0,1,0,100,13,1
+# GRID sf01,nominal,300,1,10,5,0.8,0.0,0.6,0,300,5,0,100,13,0
+# GRID sf02,nominal,300,1,10,5,0.8,0.6,0.6,0,600,3,0,200,7,0
+# GRID sf03,nominal,300,1,10,5,0.8,1.2,0.6,0,600,3,0,200,7,0
+
+
+# Part 1. DC, AC, quasi-static checks and transients.
+
+go atlas
+TITLE S-FED sf00 pilot DC and AC
+mesh width=1
+# Geometry in micrometres. Original 10 + 5 + 10 nm channel.
+set LDrain=0.03
+set LSource=0.03
+set GateDrain=0.01
+set GateSource=0.01
+set Gap=0.005
+set tox=0.0008
+set tsiUp=0.003
+set tsiDown=0.007
+set tsi=$tsiUp+$tsiDown
+set tBox=0.145
+set DrainStart=0.000
+set tsiMidle=$tsiUp
+set L=$DrainStart+$LDrain+$LSource+$GateDrain+$GateSource+$Gap
+set H=$tsi+$tBox
+set DrainEnd=$DrainStart+$LDrain
+set SourceStart=$DrainStart+$LDrain+$GateDrain+$GateSource+$Gap
+set SourceEnd=$L
+set GateDrainEnd=$DrainStart+$LDrain+$GateDrain
+set GateSourceStart=$GateDrainEnd+$Gap
+set MeshSpacingHD=0.001
+set MeshSpacingLD=0.0025
+set MeshSpacingVLD=0.010
+set FormFactor=$GateDrain/$tsi
+set VDD=1.2
+set VDDmid=$VDD/2
+
+# Mesh
+x.mesh loc=$DrainStart       spac=$MeshSpacingLD
+x.mesh loc=$DrainEnd         spac=$MeshSpacingLD
+x.mesh loc=$GateDrainEnd     spac=$MeshSpacingHD
+x.mesh loc=$GateSourceStart  spac=$MeshSpacingHD
+x.mesh loc=$SourceStart      spac=$MeshSpacingLD
+x.mesh loc=$L                spac=$MeshSpacingLD
+y.mesh loc=-$tox             spac=$MeshSpacingHD
+y.mesh loc=0                 spac=$MeshSpacingHD
+y.mesh loc=$tsi              spac=$MeshSpacingHD
+y.mesh loc=$H                spac=$MeshSpacingVLD
+
+# Oxides, split reservoirs and channel
+region      num=1 x.min=$DrainStart x.max=$L y.min=$tsi \
+y.max=$H  oxide
+region      num=2 x.min=$DrainStart x.max=$L y.min=-$tox \
+y.max=0 oxide
+region      num=3 x.min=$DrainStart x.max=$DrainEnd y.min=0 \
+y.max=$tsiMidle silicon
+region      num=4 x.min=$DrainStart  x.max=$DrainEnd  y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=5 x.min=$SourceStart x.max=$L y.min=0 \
+y.max=$tsiMidle  silicon
+region      num=6 x.min=$SourceStart x.max=$L y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=7 x.min=$DrainEnd x.max=$SourceStart  y.min=0 \
+y.max=$tsi  silicon
+
+# Contact numbers for MEASURE. gate = gd, well = gs.
+electrode number=1 name=gate x.min=$DrainEnd x.max=$GateDrainEnd y.min=-$tox \
+y.max=-$tox
+electrode number=2 name=well x.min=$GateSourceStart x.max=$SourceStart y.min=-$tox \
+y.max=-$tox
+electrode number=3 name=drain x.min=$DrainStart x.max=$DrainStart y.min=0 \
+y.max=$tsi
+electrode number=4 name=source x.min=$L x.max=$L y.min=0 \
+y.max=$tsi
+electrode number=5 name=bulk x.min=$DrainStart x.max=$L y.min=$H \
+y.max=$H
+
+# Original doping, work functions and transport physics
+doping       uniform conc=1e21 p.type  reg=3
+doping       uniform conc=1e21 n.type  reg=4
+doping       uniform conc=1e21 n.type  reg=5
+doping       uniform conc=1e21 p.type  reg=6
+doping       uniform conc=1e0 p.type   reg=7
+contact      name=gate workfun=4.7
+contact      name=well workfun=4.7
+models conmob srh auger fermidirac auggen consrh bgn fldmob print temperature=300
+method newton carriers=2 trap itlimit=80 dt.max=1e-12
+output charge con.band val.band e.field e.mobility qfn qfp
+
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf00_g00_w00_dc.log j.electron j.hole
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2
+log off
+save outf=pilot_final.str
+extract init infile="sf00_g00_w00_dc.log"
+extract name="sf00_g00_w00_dc_I_gate_A" curve(v."drain",i."gate") outfile="sf00_g00_w00_dc_I_gate_A.dat"
+extract name="sf00_g00_w00_dc_I_well_A" curve(v."drain",i."well") outfile="sf00_g00_w00_dc_I_well_A.dat"
+extract name="sf00_g00_w00_dc_I_drain_A" curve(v."drain",i."drain") outfile="sf00_g00_w00_dc_I_drain_A.dat"
+extract name="sf00_g00_w00_dc_I_source_A" curve(v."drain",i."source") outfile="sf00_g00_w00_dc_I_source_A.dat"
+extract name="sf00_g00_w00_dc_I_bulk_A" curve(v."drain",i."bulk") outfile="sf00_g00_w00_dc_I_bulk_A.dat"
+extract name="sf00_g00_w00_dc_V_gate_V" curve(v."drain",v."gate") outfile="sf00_g00_w00_dc_V_gate_V.dat"
+extract name="sf00_g00_w00_dc_V_well_V" curve(v."drain",v."well") outfile="sf00_g00_w00_dc_V_well_V.dat"
+extract name="sf00_g00_w00_dc_V_source_V" curve(v."drain",v."source") outfile="sf00_g00_w00_dc_V_source_V.dat"
+extract name="sf00_g00_w00_dc_V_bulk_V" curve(v."drain",v."bulk") outfile="sf00_g00_w00_dc_V_bulk_V.dat"
+extract name="sf00_g00_w00_dc_IE_drain_A" curve(v."drain",ie."drain") outfile="sf00_g00_w00_dc_IE_drain_A.dat"
+extract name="sf00_g00_w00_dc_IE_source_A" curve(v."drain",ie."source") outfile="sf00_g00_w00_dc_IE_source_A.dat"
+extract name="sf00_g00_w00_dc_IH_drain_A" curve(v."drain",ih."drain") outfile="sf00_g00_w00_dc_IH_drain_A.dat"
+extract name="sf00_g00_w00_dc_IH_source_A" curve(v."drain",ih."source") outfile="sf00_g00_w00_dc_IH_source_A.dat"
+
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf00_g00_w00_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+extract init infile="sf00_g00_w00_lf.log"
+extract name="sf00_g00_w00_lf_V_gate_V" curve(v."drain",v."gate") outfile="sf00_g00_w00_lf_V_gate_V.dat"
+extract name="sf00_g00_w00_lf_V_well_V" curve(v."drain",v."well") outfile="sf00_g00_w00_lf_V_well_V.dat"
+extract name="sf00_g00_w00_lf_V_source_V" curve(v."drain",v."source") outfile="sf00_g00_w00_lf_V_source_V.dat"
+extract name="sf00_g00_w00_lf_V_bulk_V" curve(v."drain",v."bulk") outfile="sf00_g00_w00_lf_V_bulk_V.dat"
+extract name="sf00_g00_w00_lf_freq_Hz" curve(v."drain",frequency) outfile="sf00_g00_w00_lf_freq_Hz.dat"
+extract name="sf00_g00_w00_lf_C_gate_gate_F" curve(v."drain",c."gate""gate") outfile="sf00_g00_w00_lf_C_gate_gate_F.dat"
+extract name="sf00_g00_w00_lf_C_gate_well_F" curve(v."drain",c."gate""well") outfile="sf00_g00_w00_lf_C_gate_well_F.dat"
+extract name="sf00_g00_w00_lf_C_gate_drain_F" curve(v."drain",c."gate""drain") outfile="sf00_g00_w00_lf_C_gate_drain_F.dat"
+extract name="sf00_g00_w00_lf_C_gate_source_F" curve(v."drain",c."gate""source") outfile="sf00_g00_w00_lf_C_gate_source_F.dat"
+extract name="sf00_g00_w00_lf_C_gate_bulk_F" curve(v."drain",c."gate""bulk") outfile="sf00_g00_w00_lf_C_gate_bulk_F.dat"
+extract name="sf00_g00_w00_lf_C_well_gate_F" curve(v."drain",c."well""gate") outfile="sf00_g00_w00_lf_C_well_gate_F.dat"
+extract name="sf00_g00_w00_lf_C_well_well_F" curve(v."drain",c."well""well") outfile="sf00_g00_w00_lf_C_well_well_F.dat"
+extract name="sf00_g00_w00_lf_C_well_drain_F" curve(v."drain",c."well""drain") outfile="sf00_g00_w00_lf_C_well_drain_F.dat"
+extract name="sf00_g00_w00_lf_C_well_source_F" curve(v."drain",c."well""source") outfile="sf00_g00_w00_lf_C_well_source_F.dat"
+extract name="sf00_g00_w00_lf_C_well_bulk_F" curve(v."drain",c."well""bulk") outfile="sf00_g00_w00_lf_C_well_bulk_F.dat"
+extract name="sf00_g00_w00_lf_C_drain_gate_F" curve(v."drain",c."drain""gate") outfile="sf00_g00_w00_lf_C_drain_gate_F.dat"
+extract name="sf00_g00_w00_lf_C_drain_well_F" curve(v."drain",c."drain""well") outfile="sf00_g00_w00_lf_C_drain_well_F.dat"
+extract name="sf00_g00_w00_lf_C_drain_drain_F" curve(v."drain",c."drain""drain") outfile="sf00_g00_w00_lf_C_drain_drain_F.dat"
+extract name="sf00_g00_w00_lf_C_drain_source_F" curve(v."drain",c."drain""source") outfile="sf00_g00_w00_lf_C_drain_source_F.dat"
+extract name="sf00_g00_w00_lf_C_drain_bulk_F" curve(v."drain",c."drain""bulk") outfile="sf00_g00_w00_lf_C_drain_bulk_F.dat"
+extract name="sf00_g00_w00_lf_C_source_gate_F" curve(v."drain",c."source""gate") outfile="sf00_g00_w00_lf_C_source_gate_F.dat"
+extract name="sf00_g00_w00_lf_C_source_well_F" curve(v."drain",c."source""well") outfile="sf00_g00_w00_lf_C_source_well_F.dat"
+extract name="sf00_g00_w00_lf_C_source_drain_F" curve(v."drain",c."source""drain") outfile="sf00_g00_w00_lf_C_source_drain_F.dat"
+extract name="sf00_g00_w00_lf_C_source_source_F" curve(v."drain",c."source""source") outfile="sf00_g00_w00_lf_C_source_source_F.dat"
+extract name="sf00_g00_w00_lf_C_source_bulk_F" curve(v."drain",c."source""bulk") outfile="sf00_g00_w00_lf_C_source_bulk_F.dat"
+extract name="sf00_g00_w00_lf_C_bulk_gate_F" curve(v."drain",c."bulk""gate") outfile="sf00_g00_w00_lf_C_bulk_gate_F.dat"
+extract name="sf00_g00_w00_lf_C_bulk_well_F" curve(v."drain",c."bulk""well") outfile="sf00_g00_w00_lf_C_bulk_well_F.dat"
+extract name="sf00_g00_w00_lf_C_bulk_drain_F" curve(v."drain",c."bulk""drain") outfile="sf00_g00_w00_lf_C_bulk_drain_F.dat"
+extract name="sf00_g00_w00_lf_C_bulk_source_F" curve(v."drain",c."bulk""source") outfile="sf00_g00_w00_lf_C_bulk_source_F.dat"
+extract name="sf00_g00_w00_lf_C_bulk_bulk_F" curve(v."drain",c."bulk""bulk") outfile="sf00_g00_w00_lf_C_bulk_bulk_F.dat"
+extract name="sf00_g00_w00_lf_G_gate_gate_S" curve(v."drain",g."gate""gate") outfile="sf00_g00_w00_lf_G_gate_gate_S.dat"
+extract name="sf00_g00_w00_lf_G_gate_well_S" curve(v."drain",g."gate""well") outfile="sf00_g00_w00_lf_G_gate_well_S.dat"
+extract name="sf00_g00_w00_lf_G_gate_drain_S" curve(v."drain",g."gate""drain") outfile="sf00_g00_w00_lf_G_gate_drain_S.dat"
+extract name="sf00_g00_w00_lf_G_gate_source_S" curve(v."drain",g."gate""source") outfile="sf00_g00_w00_lf_G_gate_source_S.dat"
+extract name="sf00_g00_w00_lf_G_gate_bulk_S" curve(v."drain",g."gate""bulk") outfile="sf00_g00_w00_lf_G_gate_bulk_S.dat"
+extract name="sf00_g00_w00_lf_G_well_gate_S" curve(v."drain",g."well""gate") outfile="sf00_g00_w00_lf_G_well_gate_S.dat"
+extract name="sf00_g00_w00_lf_G_well_well_S" curve(v."drain",g."well""well") outfile="sf00_g00_w00_lf_G_well_well_S.dat"
+extract name="sf00_g00_w00_lf_G_well_drain_S" curve(v."drain",g."well""drain") outfile="sf00_g00_w00_lf_G_well_drain_S.dat"
+extract name="sf00_g00_w00_lf_G_well_source_S" curve(v."drain",g."well""source") outfile="sf00_g00_w00_lf_G_well_source_S.dat"
+extract name="sf00_g00_w00_lf_G_well_bulk_S" curve(v."drain",g."well""bulk") outfile="sf00_g00_w00_lf_G_well_bulk_S.dat"
+extract name="sf00_g00_w00_lf_G_drain_gate_S" curve(v."drain",g."drain""gate") outfile="sf00_g00_w00_lf_G_drain_gate_S.dat"
+extract name="sf00_g00_w00_lf_G_drain_well_S" curve(v."drain",g."drain""well") outfile="sf00_g00_w00_lf_G_drain_well_S.dat"
+extract name="sf00_g00_w00_lf_G_drain_drain_S" curve(v."drain",g."drain""drain") outfile="sf00_g00_w00_lf_G_drain_drain_S.dat"
+extract name="sf00_g00_w00_lf_G_drain_source_S" curve(v."drain",g."drain""source") outfile="sf00_g00_w00_lf_G_drain_source_S.dat"
+extract name="sf00_g00_w00_lf_G_drain_bulk_S" curve(v."drain",g."drain""bulk") outfile="sf00_g00_w00_lf_G_drain_bulk_S.dat"
+extract name="sf00_g00_w00_lf_G_source_gate_S" curve(v."drain",g."source""gate") outfile="sf00_g00_w00_lf_G_source_gate_S.dat"
+extract name="sf00_g00_w00_lf_G_source_well_S" curve(v."drain",g."source""well") outfile="sf00_g00_w00_lf_G_source_well_S.dat"
+extract name="sf00_g00_w00_lf_G_source_drain_S" curve(v."drain",g."source""drain") outfile="sf00_g00_w00_lf_G_source_drain_S.dat"
+extract name="sf00_g00_w00_lf_G_source_source_S" curve(v."drain",g."source""source") outfile="sf00_g00_w00_lf_G_source_source_S.dat"
+extract name="sf00_g00_w00_lf_G_source_bulk_S" curve(v."drain",g."source""bulk") outfile="sf00_g00_w00_lf_G_source_bulk_S.dat"
+extract name="sf00_g00_w00_lf_G_bulk_gate_S" curve(v."drain",g."bulk""gate") outfile="sf00_g00_w00_lf_G_bulk_gate_S.dat"
+extract name="sf00_g00_w00_lf_G_bulk_well_S" curve(v."drain",g."bulk""well") outfile="sf00_g00_w00_lf_G_bulk_well_S.dat"
+extract name="sf00_g00_w00_lf_G_bulk_drain_S" curve(v."drain",g."bulk""drain") outfile="sf00_g00_w00_lf_G_bulk_drain_S.dat"
+extract name="sf00_g00_w00_lf_G_bulk_source_S" curve(v."drain",g."bulk""source") outfile="sf00_g00_w00_lf_G_bulk_source_S.dat"
+extract name="sf00_g00_w00_lf_G_bulk_bulk_S" curve(v."drain",g."bulk""bulk") outfile="sf00_g00_w00_lf_G_bulk_bulk_S.dat"
+
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+log outf=sf00_g00_w00_rf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e9 direct
+log off
+extract init infile="sf00_g00_w00_rf.log"
+extract name="sf00_g00_w00_rf_V_gate_V" curve(v."drain",v."gate") outfile="sf00_g00_w00_rf_V_gate_V.dat"
+extract name="sf00_g00_w00_rf_V_well_V" curve(v."drain",v."well") outfile="sf00_g00_w00_rf_V_well_V.dat"
+extract name="sf00_g00_w00_rf_V_source_V" curve(v."drain",v."source") outfile="sf00_g00_w00_rf_V_source_V.dat"
+extract name="sf00_g00_w00_rf_V_bulk_V" curve(v."drain",v."bulk") outfile="sf00_g00_w00_rf_V_bulk_V.dat"
+extract name="sf00_g00_w00_rf_freq_Hz" curve(v."drain",frequency) outfile="sf00_g00_w00_rf_freq_Hz.dat"
+extract name="sf00_g00_w00_rf_C_gate_gate_F" curve(v."drain",c."gate""gate") outfile="sf00_g00_w00_rf_C_gate_gate_F.dat"
+extract name="sf00_g00_w00_rf_C_gate_well_F" curve(v."drain",c."gate""well") outfile="sf00_g00_w00_rf_C_gate_well_F.dat"
+extract name="sf00_g00_w00_rf_C_gate_drain_F" curve(v."drain",c."gate""drain") outfile="sf00_g00_w00_rf_C_gate_drain_F.dat"
+extract name="sf00_g00_w00_rf_C_gate_source_F" curve(v."drain",c."gate""source") outfile="sf00_g00_w00_rf_C_gate_source_F.dat"
+extract name="sf00_g00_w00_rf_C_gate_bulk_F" curve(v."drain",c."gate""bulk") outfile="sf00_g00_w00_rf_C_gate_bulk_F.dat"
+extract name="sf00_g00_w00_rf_C_well_gate_F" curve(v."drain",c."well""gate") outfile="sf00_g00_w00_rf_C_well_gate_F.dat"
+extract name="sf00_g00_w00_rf_C_well_well_F" curve(v."drain",c."well""well") outfile="sf00_g00_w00_rf_C_well_well_F.dat"
+extract name="sf00_g00_w00_rf_C_well_drain_F" curve(v."drain",c."well""drain") outfile="sf00_g00_w00_rf_C_well_drain_F.dat"
+extract name="sf00_g00_w00_rf_C_well_source_F" curve(v."drain",c."well""source") outfile="sf00_g00_w00_rf_C_well_source_F.dat"
+extract name="sf00_g00_w00_rf_C_well_bulk_F" curve(v."drain",c."well""bulk") outfile="sf00_g00_w00_rf_C_well_bulk_F.dat"
+extract name="sf00_g00_w00_rf_C_drain_gate_F" curve(v."drain",c."drain""gate") outfile="sf00_g00_w00_rf_C_drain_gate_F.dat"
+extract name="sf00_g00_w00_rf_C_drain_well_F" curve(v."drain",c."drain""well") outfile="sf00_g00_w00_rf_C_drain_well_F.dat"
+extract name="sf00_g00_w00_rf_C_drain_drain_F" curve(v."drain",c."drain""drain") outfile="sf00_g00_w00_rf_C_drain_drain_F.dat"
+extract name="sf00_g00_w00_rf_C_drain_source_F" curve(v."drain",c."drain""source") outfile="sf00_g00_w00_rf_C_drain_source_F.dat"
+extract name="sf00_g00_w00_rf_C_drain_bulk_F" curve(v."drain",c."drain""bulk") outfile="sf00_g00_w00_rf_C_drain_bulk_F.dat"
+extract name="sf00_g00_w00_rf_C_source_gate_F" curve(v."drain",c."source""gate") outfile="sf00_g00_w00_rf_C_source_gate_F.dat"
+extract name="sf00_g00_w00_rf_C_source_well_F" curve(v."drain",c."source""well") outfile="sf00_g00_w00_rf_C_source_well_F.dat"
+extract name="sf00_g00_w00_rf_C_source_drain_F" curve(v."drain",c."source""drain") outfile="sf00_g00_w00_rf_C_source_drain_F.dat"
+extract name="sf00_g00_w00_rf_C_source_source_F" curve(v."drain",c."source""source") outfile="sf00_g00_w00_rf_C_source_source_F.dat"
+extract name="sf00_g00_w00_rf_C_source_bulk_F" curve(v."drain",c."source""bulk") outfile="sf00_g00_w00_rf_C_source_bulk_F.dat"
+extract name="sf00_g00_w00_rf_C_bulk_gate_F" curve(v."drain",c."bulk""gate") outfile="sf00_g00_w00_rf_C_bulk_gate_F.dat"
+extract name="sf00_g00_w00_rf_C_bulk_well_F" curve(v."drain",c."bulk""well") outfile="sf00_g00_w00_rf_C_bulk_well_F.dat"
+extract name="sf00_g00_w00_rf_C_bulk_drain_F" curve(v."drain",c."bulk""drain") outfile="sf00_g00_w00_rf_C_bulk_drain_F.dat"
+extract name="sf00_g00_w00_rf_C_bulk_source_F" curve(v."drain",c."bulk""source") outfile="sf00_g00_w00_rf_C_bulk_source_F.dat"
+extract name="sf00_g00_w00_rf_C_bulk_bulk_F" curve(v."drain",c."bulk""bulk") outfile="sf00_g00_w00_rf_C_bulk_bulk_F.dat"
+extract name="sf00_g00_w00_rf_G_gate_gate_S" curve(v."drain",g."gate""gate") outfile="sf00_g00_w00_rf_G_gate_gate_S.dat"
+extract name="sf00_g00_w00_rf_G_gate_well_S" curve(v."drain",g."gate""well") outfile="sf00_g00_w00_rf_G_gate_well_S.dat"
+extract name="sf00_g00_w00_rf_G_gate_drain_S" curve(v."drain",g."gate""drain") outfile="sf00_g00_w00_rf_G_gate_drain_S.dat"
+extract name="sf00_g00_w00_rf_G_gate_source_S" curve(v."drain",g."gate""source") outfile="sf00_g00_w00_rf_G_gate_source_S.dat"
+extract name="sf00_g00_w00_rf_G_gate_bulk_S" curve(v."drain",g."gate""bulk") outfile="sf00_g00_w00_rf_G_gate_bulk_S.dat"
+extract name="sf00_g00_w00_rf_G_well_gate_S" curve(v."drain",g."well""gate") outfile="sf00_g00_w00_rf_G_well_gate_S.dat"
+extract name="sf00_g00_w00_rf_G_well_well_S" curve(v."drain",g."well""well") outfile="sf00_g00_w00_rf_G_well_well_S.dat"
+extract name="sf00_g00_w00_rf_G_well_drain_S" curve(v."drain",g."well""drain") outfile="sf00_g00_w00_rf_G_well_drain_S.dat"
+extract name="sf00_g00_w00_rf_G_well_source_S" curve(v."drain",g."well""source") outfile="sf00_g00_w00_rf_G_well_source_S.dat"
+extract name="sf00_g00_w00_rf_G_well_bulk_S" curve(v."drain",g."well""bulk") outfile="sf00_g00_w00_rf_G_well_bulk_S.dat"
+extract name="sf00_g00_w00_rf_G_drain_gate_S" curve(v."drain",g."drain""gate") outfile="sf00_g00_w00_rf_G_drain_gate_S.dat"
+extract name="sf00_g00_w00_rf_G_drain_well_S" curve(v."drain",g."drain""well") outfile="sf00_g00_w00_rf_G_drain_well_S.dat"
+extract name="sf00_g00_w00_rf_G_drain_drain_S" curve(v."drain",g."drain""drain") outfile="sf00_g00_w00_rf_G_drain_drain_S.dat"
+extract name="sf00_g00_w00_rf_G_drain_source_S" curve(v."drain",g."drain""source") outfile="sf00_g00_w00_rf_G_drain_source_S.dat"
+extract name="sf00_g00_w00_rf_G_drain_bulk_S" curve(v."drain",g."drain""bulk") outfile="sf00_g00_w00_rf_G_drain_bulk_S.dat"
+extract name="sf00_g00_w00_rf_G_source_gate_S" curve(v."drain",g."source""gate") outfile="sf00_g00_w00_rf_G_source_gate_S.dat"
+extract name="sf00_g00_w00_rf_G_source_well_S" curve(v."drain",g."source""well") outfile="sf00_g00_w00_rf_G_source_well_S.dat"
+extract name="sf00_g00_w00_rf_G_source_drain_S" curve(v."drain",g."source""drain") outfile="sf00_g00_w00_rf_G_source_drain_S.dat"
+extract name="sf00_g00_w00_rf_G_source_source_S" curve(v."drain",g."source""source") outfile="sf00_g00_w00_rf_G_source_source_S.dat"
+extract name="sf00_g00_w00_rf_G_source_bulk_S" curve(v."drain",g."source""bulk") outfile="sf00_g00_w00_rf_G_source_bulk_S.dat"
+extract name="sf00_g00_w00_rf_G_bulk_gate_S" curve(v."drain",g."bulk""gate") outfile="sf00_g00_w00_rf_G_bulk_gate_S.dat"
+extract name="sf00_g00_w00_rf_G_bulk_well_S" curve(v."drain",g."bulk""well") outfile="sf00_g00_w00_rf_G_bulk_well_S.dat"
+extract name="sf00_g00_w00_rf_G_bulk_drain_S" curve(v."drain",g."bulk""drain") outfile="sf00_g00_w00_rf_G_bulk_drain_S.dat"
+extract name="sf00_g00_w00_rf_G_bulk_source_S" curve(v."drain",g."bulk""source") outfile="sf00_g00_w00_rf_G_bulk_source_S.dat"
+extract name="sf00_g00_w00_rf_G_bulk_bulk_S" curve(v."drain",g."bulk""bulk") outfile="sf00_g00_w00_rf_G_bulk_bulk_S.dat"
+
+# Independent gate and well C-V checks. Both use the same DC background.
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.6
+solve vgate=-0.01
+log outf=check_gate_qscv.log
+solve vgate=0 name=gate vstep=0.01 vfinal=1.2 qscv
+log off
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.6
+solve vwell=-0.01
+log outf=check_well_qscv.log
+solve vwell=0 name=well vstep=0.01 vfinal=1.2 qscv
+log off
+
+# Independent transient checks with 50 ps edges and a 1 ns period.
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.6
+log outf=check_gate_tran.log j.disp
+solve vgate=1.2 ramptime=5e-11 tstep=1e-13 tstop=5e-10
+solve vgate=0 ramptime=5e-11 tstep=1e-13 tstop=1e-9
+log off
+extract init infile="check_gate_tran.log"
+extract name="check_gate_tran_V_well_V" curve(time,v."well") outfile="check_gate_tran_V_well_V.dat"
+extract name="check_gate_tran_V_drain_V" curve(time,v."drain") outfile="check_gate_tran_V_drain_V.dat"
+extract name="check_gate_tran_V_source_V" curve(time,v."source") outfile="check_gate_tran_V_source_V.dat"
+extract name="check_gate_tran_V_bulk_V" curve(time,v."bulk") outfile="check_gate_tran_V_bulk_V.dat"
+extract name="check_gate_tran_I_gate_A" curve(time,i."gate") outfile="check_gate_tran_I_gate_A.dat"
+extract name="check_gate_tran_I_well_A" curve(time,i."well") outfile="check_gate_tran_I_well_A.dat"
+extract name="check_gate_tran_I_drain_A" curve(time,i."drain") outfile="check_gate_tran_I_drain_A.dat"
+extract name="check_gate_tran_I_source_A" curve(time,i."source") outfile="check_gate_tran_I_source_A.dat"
+extract name="check_gate_tran_I_bulk_A" curve(time,i."bulk") outfile="check_gate_tran_I_bulk_A.dat"
+extract name="check_gate_tran_V_gate_V" curve(time,v."gate") outfile="check_gate_tran_V_gate_V.dat"
+extract name="check_gate_tran_ID_gate_A" curve(time,id."gate") outfile="check_gate_tran_ID_gate_A.dat"
+extract name="check_gate_tran_ID_well_A" curve(time,id."well") outfile="check_gate_tran_ID_well_A.dat"
+extract name="check_gate_tran_ID_drain_A" curve(time,id."drain") outfile="check_gate_tran_ID_drain_A.dat"
+extract name="check_gate_tran_ID_source_A" curve(time,id."source") outfile="check_gate_tran_ID_source_A.dat"
+extract name="check_gate_tran_ID_bulk_A" curve(time,id."bulk") outfile="check_gate_tran_ID_bulk_A.dat"
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=1.2
+solve vdrain=0.1 name=drain vstep=0.1 vfinal=0.6
+log outf=check_well_tran.log j.disp
+solve vwell=1.2 ramptime=5e-11 tstep=1e-13 tstop=5e-10
+solve vwell=0 ramptime=5e-11 tstep=1e-13 tstop=1e-9
+log off
+extract init infile="check_well_tran.log"
+extract name="check_well_tran_V_gate_V" curve(time,v."gate") outfile="check_well_tran_V_gate_V.dat"
+extract name="check_well_tran_V_drain_V" curve(time,v."drain") outfile="check_well_tran_V_drain_V.dat"
+extract name="check_well_tran_V_source_V" curve(time,v."source") outfile="check_well_tran_V_source_V.dat"
+extract name="check_well_tran_V_bulk_V" curve(time,v."bulk") outfile="check_well_tran_V_bulk_V.dat"
+extract name="check_well_tran_I_gate_A" curve(time,i."gate") outfile="check_well_tran_I_gate_A.dat"
+extract name="check_well_tran_I_well_A" curve(time,i."well") outfile="check_well_tran_I_well_A.dat"
+extract name="check_well_tran_I_drain_A" curve(time,i."drain") outfile="check_well_tran_I_drain_A.dat"
+extract name="check_well_tran_I_source_A" curve(time,i."source") outfile="check_well_tran_I_source_A.dat"
+extract name="check_well_tran_I_bulk_A" curve(time,i."bulk") outfile="check_well_tran_I_bulk_A.dat"
+extract name="check_well_tran_V_well_V" curve(time,v."well") outfile="check_well_tran_V_well_V.dat"
+extract name="check_well_tran_ID_gate_A" curve(time,id."gate") outfile="check_well_tran_ID_gate_A.dat"
+extract name="check_well_tran_ID_well_A" curve(time,id."well") outfile="check_well_tran_ID_well_A.dat"
+extract name="check_well_tran_ID_drain_A" curve(time,id."drain") outfile="check_well_tran_ID_drain_A.dat"
+extract name="check_well_tran_ID_source_A" curve(time,id."source") outfile="check_well_tran_ID_source_A.dat"
+extract name="check_well_tran_ID_bulk_A" curve(time,id."bulk") outfile="check_well_tran_ID_bulk_A.dat"
+
+go atlas
+TITLE S-FED sf01 nominal DC and AC
+mesh width=1
+# Geometry in micrometres. Original 10 + 5 + 10 nm channel.
+set LDrain=0.03
+set LSource=0.03
+set GateDrain=0.01
+set GateSource=0.01
+set Gap=0.005
+set tox=0.0008
+set tsiUp=0.003
+set tsiDown=0.007
+set tsi=$tsiUp+$tsiDown
+set tBox=0.145
+set DrainStart=0.000
+set tsiMidle=$tsiUp
+set L=$DrainStart+$LDrain+$LSource+$GateDrain+$GateSource+$Gap
+set H=$tsi+$tBox
+set DrainEnd=$DrainStart+$LDrain
+set SourceStart=$DrainStart+$LDrain+$GateDrain+$GateSource+$Gap
+set SourceEnd=$L
+set GateDrainEnd=$DrainStart+$LDrain+$GateDrain
+set GateSourceStart=$GateDrainEnd+$Gap
+set MeshSpacingHD=0.001
+set MeshSpacingLD=0.0025
+set MeshSpacingVLD=0.010
+set FormFactor=$GateDrain/$tsi
+set VDD=1.2
+set VDDmid=$VDD/2
+
+# Mesh
+x.mesh loc=$DrainStart       spac=$MeshSpacingLD
+x.mesh loc=$DrainEnd         spac=$MeshSpacingLD
+x.mesh loc=$GateDrainEnd     spac=$MeshSpacingHD
+x.mesh loc=$GateSourceStart  spac=$MeshSpacingHD
+x.mesh loc=$SourceStart      spac=$MeshSpacingLD
+x.mesh loc=$L                spac=$MeshSpacingLD
+y.mesh loc=-$tox             spac=$MeshSpacingHD
+y.mesh loc=0                 spac=$MeshSpacingHD
+y.mesh loc=$tsi              spac=$MeshSpacingHD
+y.mesh loc=$H                spac=$MeshSpacingVLD
+
+# Oxides, split reservoirs and channel
+region      num=1 x.min=$DrainStart x.max=$L y.min=$tsi \
+y.max=$H  oxide
+region      num=2 x.min=$DrainStart x.max=$L y.min=-$tox \
+y.max=0 oxide
+region      num=3 x.min=$DrainStart x.max=$DrainEnd y.min=0 \
+y.max=$tsiMidle silicon
+region      num=4 x.min=$DrainStart  x.max=$DrainEnd  y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=5 x.min=$SourceStart x.max=$L y.min=0 \
+y.max=$tsiMidle  silicon
+region      num=6 x.min=$SourceStart x.max=$L y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=7 x.min=$DrainEnd x.max=$SourceStart  y.min=0 \
+y.max=$tsi  silicon
+
+# Contact numbers for MEASURE. gate = gd, well = gs.
+electrode number=1 name=gate x.min=$DrainEnd x.max=$GateDrainEnd y.min=-$tox \
+y.max=-$tox
+electrode number=2 name=well x.min=$GateSourceStart x.max=$SourceStart y.min=-$tox \
+y.max=-$tox
+electrode number=3 name=drain x.min=$DrainStart x.max=$DrainStart y.min=0 \
+y.max=$tsi
+electrode number=4 name=source x.min=$L x.max=$L y.min=0 \
+y.max=$tsi
+electrode number=5 name=bulk x.min=$DrainStart x.max=$L y.min=$H \
+y.max=$H
+
+# Original doping, work functions and transport physics
+doping       uniform conc=1e21 p.type  reg=3
+doping       uniform conc=1e21 n.type  reg=4
+doping       uniform conc=1e21 n.type  reg=5
+doping       uniform conc=1e21 p.type  reg=6
+doping       uniform conc=1e0 p.type   reg=7
+contact      name=gate workfun=4.7
+contact      name=well workfun=4.7
+models conmob srh auger fermidirac auggen consrh bgn fldmob print temperature=300
+method newton carriers=2 trap itlimit=80 dt.max=1e-12
+output charge con.band val.band e.field e.mobility qfn qfp
+
+loop steps=5
+assign name=gateid c.value="g00" delta=1
+assign name=vgateval n.value=0 delta=0.3
+loop steps=5
+assign name=wellid c.value="w00" delta=1
+assign name=vwellval n.value=0 delta=0.3
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+if cond=($vgateval > 0.0)
+solve vgate=0.1 name=gate vstep=0.1 vfinal=$vgateval
+if.end
+if cond=($vwellval > 0.0)
+solve vwell=0.1 name=well vstep=0.1 vfinal=$vwellval
+if.end
+log outf=sf01_${gateid}_${wellid}_dc.log j.electron j.hole
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2
+log off
+extract init infile="sf01_${gateid}_${wellid}_dc.log"
+extract name="sf01_${gateid}_${wellid}_dc_I_gate_A" curve(v."drain",i."gate") outfile="sf01_${gateid}_${wellid}_dc_I_gate_A.dat"
+extract name="sf01_${gateid}_${wellid}_dc_I_well_A" curve(v."drain",i."well") outfile="sf01_${gateid}_${wellid}_dc_I_well_A.dat"
+extract name="sf01_${gateid}_${wellid}_dc_I_drain_A" curve(v."drain",i."drain") outfile="sf01_${gateid}_${wellid}_dc_I_drain_A.dat"
+extract name="sf01_${gateid}_${wellid}_dc_I_source_A" curve(v."drain",i."source") outfile="sf01_${gateid}_${wellid}_dc_I_source_A.dat"
+extract name="sf01_${gateid}_${wellid}_dc_I_bulk_A" curve(v."drain",i."bulk") outfile="sf01_${gateid}_${wellid}_dc_I_bulk_A.dat"
+extract name="sf01_${gateid}_${wellid}_dc_V_gate_V" curve(v."drain",v."gate") outfile="sf01_${gateid}_${wellid}_dc_V_gate_V.dat"
+extract name="sf01_${gateid}_${wellid}_dc_V_well_V" curve(v."drain",v."well") outfile="sf01_${gateid}_${wellid}_dc_V_well_V.dat"
+extract name="sf01_${gateid}_${wellid}_dc_V_source_V" curve(v."drain",v."source") outfile="sf01_${gateid}_${wellid}_dc_V_source_V.dat"
+extract name="sf01_${gateid}_${wellid}_dc_V_bulk_V" curve(v."drain",v."bulk") outfile="sf01_${gateid}_${wellid}_dc_V_bulk_V.dat"
+extract name="sf01_${gateid}_${wellid}_dc_IE_drain_A" curve(v."drain",ie."drain") outfile="sf01_${gateid}_${wellid}_dc_IE_drain_A.dat"
+extract name="sf01_${gateid}_${wellid}_dc_IE_source_A" curve(v."drain",ie."source") outfile="sf01_${gateid}_${wellid}_dc_IE_source_A.dat"
+extract name="sf01_${gateid}_${wellid}_dc_IH_drain_A" curve(v."drain",ih."drain") outfile="sf01_${gateid}_${wellid}_dc_IH_drain_A.dat"
+extract name="sf01_${gateid}_${wellid}_dc_IH_source_A" curve(v."drain",ih."source") outfile="sf01_${gateid}_${wellid}_dc_IH_source_A.dat"
+
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+if cond=($vgateval > 0.0)
+solve vgate=0.1 name=gate vstep=0.1 vfinal=$vgateval
+if.end
+if cond=($vwellval > 0.0)
+solve vwell=0.1 name=well vstep=0.1 vfinal=$vwellval
+if.end
+log outf=sf01_${gateid}_${wellid}_lf.log
+solve vdrain=0 name=drain vstep=0.1 vfinal=1.2 ac freq=1e6 direct
+log off
+extract init infile="sf01_${gateid}_${wellid}_lf.log"
+extract name="sf01_${gateid}_${wellid}_lf_V_gate_V" curve(v."drain",v."gate") outfile="sf01_${gateid}_${wellid}_lf_V_gate_V.dat"
+extract name="sf01_${gateid}_${wellid}_lf_V_well_V" curve(v."drain",v."well") outfile="sf01_${gateid}_${wellid}_lf_V_well_V.dat"
+extract name="sf01_${gateid}_${wellid}_lf_V_source_V" curve(v."drain",v."source") outfile="sf01_${gateid}_${wellid}_lf_V_source_V.dat"
+extract name="sf01_${gateid}_${wellid}_lf_V_bulk_V" curve(v."drain",v."bulk") outfile="sf01_${gateid}_${wellid}_lf_V_bulk_V.dat"
+extract name="sf01_${gateid}_${wellid}_lf_freq_Hz" curve(v."drain",frequency) outfile="sf01_${gateid}_${wellid}_lf_freq_Hz.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_gate_gate_F" curve(v."drain",c."gate""gate") outfile="sf01_${gateid}_${wellid}_lf_C_gate_gate_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_gate_well_F" curve(v."drain",c."gate""well") outfile="sf01_${gateid}_${wellid}_lf_C_gate_well_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_gate_drain_F" curve(v."drain",c."gate""drain") outfile="sf01_${gateid}_${wellid}_lf_C_gate_drain_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_gate_source_F" curve(v."drain",c."gate""source") outfile="sf01_${gateid}_${wellid}_lf_C_gate_source_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_gate_bulk_F" curve(v."drain",c."gate""bulk") outfile="sf01_${gateid}_${wellid}_lf_C_gate_bulk_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_well_gate_F" curve(v."drain",c."well""gate") outfile="sf01_${gateid}_${wellid}_lf_C_well_gate_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_well_well_F" curve(v."drain",c."well""well") outfile="sf01_${gateid}_${wellid}_lf_C_well_well_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_well_drain_F" curve(v."drain",c."well""drain") outfile="sf01_${gateid}_${wellid}_lf_C_well_drain_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_well_source_F" curve(v."drain",c."well""source") outfile="sf01_${gateid}_${wellid}_lf_C_well_source_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_well_bulk_F" curve(v."drain",c."well""bulk") outfile="sf01_${gateid}_${wellid}_lf_C_well_bulk_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_drain_gate_F" curve(v."drain",c."drain""gate") outfile="sf01_${gateid}_${wellid}_lf_C_drain_gate_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_drain_well_F" curve(v."drain",c."drain""well") outfile="sf01_${gateid}_${wellid}_lf_C_drain_well_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_drain_drain_F" curve(v."drain",c."drain""drain") outfile="sf01_${gateid}_${wellid}_lf_C_drain_drain_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_drain_source_F" curve(v."drain",c."drain""source") outfile="sf01_${gateid}_${wellid}_lf_C_drain_source_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_drain_bulk_F" curve(v."drain",c."drain""bulk") outfile="sf01_${gateid}_${wellid}_lf_C_drain_bulk_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_source_gate_F" curve(v."drain",c."source""gate") outfile="sf01_${gateid}_${wellid}_lf_C_source_gate_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_source_well_F" curve(v."drain",c."source""well") outfile="sf01_${gateid}_${wellid}_lf_C_source_well_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_source_drain_F" curve(v."drain",c."source""drain") outfile="sf01_${gateid}_${wellid}_lf_C_source_drain_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_source_source_F" curve(v."drain",c."source""source") outfile="sf01_${gateid}_${wellid}_lf_C_source_source_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_source_bulk_F" curve(v."drain",c."source""bulk") outfile="sf01_${gateid}_${wellid}_lf_C_source_bulk_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_bulk_gate_F" curve(v."drain",c."bulk""gate") outfile="sf01_${gateid}_${wellid}_lf_C_bulk_gate_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_bulk_well_F" curve(v."drain",c."bulk""well") outfile="sf01_${gateid}_${wellid}_lf_C_bulk_well_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_bulk_drain_F" curve(v."drain",c."bulk""drain") outfile="sf01_${gateid}_${wellid}_lf_C_bulk_drain_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_bulk_source_F" curve(v."drain",c."bulk""source") outfile="sf01_${gateid}_${wellid}_lf_C_bulk_source_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_C_bulk_bulk_F" curve(v."drain",c."bulk""bulk") outfile="sf01_${gateid}_${wellid}_lf_C_bulk_bulk_F.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_gate_gate_S" curve(v."drain",g."gate""gate") outfile="sf01_${gateid}_${wellid}_lf_G_gate_gate_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_gate_well_S" curve(v."drain",g."gate""well") outfile="sf01_${gateid}_${wellid}_lf_G_gate_well_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_gate_drain_S" curve(v."drain",g."gate""drain") outfile="sf01_${gateid}_${wellid}_lf_G_gate_drain_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_gate_source_S" curve(v."drain",g."gate""source") outfile="sf01_${gateid}_${wellid}_lf_G_gate_source_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_gate_bulk_S" curve(v."drain",g."gate""bulk") outfile="sf01_${gateid}_${wellid}_lf_G_gate_bulk_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_well_gate_S" curve(v."drain",g."well""gate") outfile="sf01_${gateid}_${wellid}_lf_G_well_gate_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_well_well_S" curve(v."drain",g."well""well") outfile="sf01_${gateid}_${wellid}_lf_G_well_well_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_well_drain_S" curve(v."drain",g."well""drain") outfile="sf01_${gateid}_${wellid}_lf_G_well_drain_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_well_source_S" curve(v."drain",g."well""source") outfile="sf01_${gateid}_${wellid}_lf_G_well_source_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_well_bulk_S" curve(v."drain",g."well""bulk") outfile="sf01_${gateid}_${wellid}_lf_G_well_bulk_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_drain_gate_S" curve(v."drain",g."drain""gate") outfile="sf01_${gateid}_${wellid}_lf_G_drain_gate_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_drain_well_S" curve(v."drain",g."drain""well") outfile="sf01_${gateid}_${wellid}_lf_G_drain_well_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_drain_drain_S" curve(v."drain",g."drain""drain") outfile="sf01_${gateid}_${wellid}_lf_G_drain_drain_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_drain_source_S" curve(v."drain",g."drain""source") outfile="sf01_${gateid}_${wellid}_lf_G_drain_source_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_drain_bulk_S" curve(v."drain",g."drain""bulk") outfile="sf01_${gateid}_${wellid}_lf_G_drain_bulk_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_source_gate_S" curve(v."drain",g."source""gate") outfile="sf01_${gateid}_${wellid}_lf_G_source_gate_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_source_well_S" curve(v."drain",g."source""well") outfile="sf01_${gateid}_${wellid}_lf_G_source_well_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_source_drain_S" curve(v."drain",g."source""drain") outfile="sf01_${gateid}_${wellid}_lf_G_source_drain_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_source_source_S" curve(v."drain",g."source""source") outfile="sf01_${gateid}_${wellid}_lf_G_source_source_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_source_bulk_S" curve(v."drain",g."source""bulk") outfile="sf01_${gateid}_${wellid}_lf_G_source_bulk_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_bulk_gate_S" curve(v."drain",g."bulk""gate") outfile="sf01_${gateid}_${wellid}_lf_G_bulk_gate_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_bulk_well_S" curve(v."drain",g."bulk""well") outfile="sf01_${gateid}_${wellid}_lf_G_bulk_well_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_bulk_drain_S" curve(v."drain",g."bulk""drain") outfile="sf01_${gateid}_${wellid}_lf_G_bulk_drain_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_bulk_source_S" curve(v."drain",g."bulk""source") outfile="sf01_${gateid}_${wellid}_lf_G_bulk_source_S.dat"
+extract name="sf01_${gateid}_${wellid}_lf_G_bulk_bulk_S" curve(v."drain",g."bulk""bulk") outfile="sf01_${gateid}_${wellid}_lf_G_bulk_bulk_S.dat"
+l.end
+l.end
+
+go atlas
+TITLE S-FED sf02 nominal DC and AC
+mesh width=1
+# Geometry in micrometres. Original 10 + 5 + 10 nm channel.
+set LDrain=0.03
+set LSource=0.03
+set GateDrain=0.01
+set GateSource=0.01
+set Gap=0.005
+set tox=0.0008
+set tsiUp=0.003
+set tsiDown=0.007
+set tsi=$tsiUp+$tsiDown
+set tBox=0.145
+set DrainStart=0.000
+set tsiMidle=$tsiUp
+set L=$DrainStart+$LDrain+$LSource+$GateDrain+$GateSource+$Gap
+set H=$tsi+$tBox
+set DrainEnd=$DrainStart+$LDrain
+set SourceStart=$DrainStart+$LDrain+$GateDrain+$GateSource+$Gap
+set SourceEnd=$L
+set GateDrainEnd=$DrainStart+$LDrain+$GateDrain
+set GateSourceStart=$GateDrainEnd+$Gap
+set MeshSpacingHD=0.001
+set MeshSpacingLD=0.0025
+set MeshSpacingVLD=0.010
+set FormFactor=$GateDrain/$tsi
+set VDD=1.2
+set VDDmid=$VDD/2
+
+# Mesh
+x.mesh loc=$DrainStart       spac=$MeshSpacingLD
+x.mesh loc=$DrainEnd         spac=$MeshSpacingLD
+x.mesh loc=$GateDrainEnd     spac=$MeshSpacingHD
+x.mesh loc=$GateSourceStart  spac=$MeshSpacingHD
+x.mesh loc=$SourceStart      spac=$MeshSpacingLD
+x.mesh loc=$L                spac=$MeshSpacingLD
+y.mesh loc=-$tox             spac=$MeshSpacingHD
+y.mesh loc=0                 spac=$MeshSpacingHD
+y.mesh loc=$tsi              spac=$MeshSpacingHD
+y.mesh loc=$H                spac=$MeshSpacingVLD
+
+# Oxides, split reservoirs and channel
+region      num=1 x.min=$DrainStart x.max=$L y.min=$tsi \
+y.max=$H  oxide
+region      num=2 x.min=$DrainStart x.max=$L y.min=-$tox \
+y.max=0 oxide
+region      num=3 x.min=$DrainStart x.max=$DrainEnd y.min=0 \
+y.max=$tsiMidle silicon
+region      num=4 x.min=$DrainStart  x.max=$DrainEnd  y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=5 x.min=$SourceStart x.max=$L y.min=0 \
+y.max=$tsiMidle  silicon
+region      num=6 x.min=$SourceStart x.max=$L y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=7 x.min=$DrainEnd x.max=$SourceStart  y.min=0 \
+y.max=$tsi  silicon
+
+# Contact numbers for MEASURE. gate = gd, well = gs.
+electrode number=1 name=gate x.min=$DrainEnd x.max=$GateDrainEnd y.min=-$tox \
+y.max=-$tox
+electrode number=2 name=well x.min=$GateSourceStart x.max=$SourceStart y.min=-$tox \
+y.max=-$tox
+electrode number=3 name=drain x.min=$DrainStart x.max=$DrainStart y.min=0 \
+y.max=$tsi
+electrode number=4 name=source x.min=$L x.max=$L y.min=0 \
+y.max=$tsi
+electrode number=5 name=bulk x.min=$DrainStart x.max=$L y.min=$H \
+y.max=$H
+
+# Original doping, work functions and transport physics
+doping       uniform conc=1e21 p.type  reg=3
+doping       uniform conc=1e21 n.type  reg=4
+doping       uniform conc=1e21 n.type  reg=5
+doping       uniform conc=1e21 p.type  reg=6
+doping       uniform conc=1e0 p.type   reg=7
+contact      name=gate workfun=4.7
+contact      name=well workfun=4.7
+models conmob srh auger fermidirac auggen consrh bgn fldmob print temperature=300
+method newton carriers=2 trap itlimit=80 dt.max=1e-12
+output charge con.band val.band e.field e.mobility qfn qfp
+
+loop steps=3
+assign name=gateid c.value="g00" delta=1
+assign name=vgateval n.value=0 delta=0.6
+loop steps=3
+assign name=wellid c.value="w00" delta=1
+assign name=vwellval n.value=0 delta=0.6
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+if cond=($vgateval > 0.0)
+solve vgate=0.1 name=gate vstep=0.1 vfinal=$vgateval
+if.end
+if cond=($vwellval > 0.0)
+solve vwell=0.1 name=well vstep=0.1 vfinal=$vwellval
+if.end
+log outf=sf02_${gateid}_${wellid}_dc.log j.electron j.hole
+solve vdrain=0 name=drain vstep=0.2 vfinal=1.2
+log off
+extract init infile="sf02_${gateid}_${wellid}_dc.log"
+extract name="sf02_${gateid}_${wellid}_dc_I_gate_A" curve(v."drain",i."gate") outfile="sf02_${gateid}_${wellid}_dc_I_gate_A.dat"
+extract name="sf02_${gateid}_${wellid}_dc_I_well_A" curve(v."drain",i."well") outfile="sf02_${gateid}_${wellid}_dc_I_well_A.dat"
+extract name="sf02_${gateid}_${wellid}_dc_I_drain_A" curve(v."drain",i."drain") outfile="sf02_${gateid}_${wellid}_dc_I_drain_A.dat"
+extract name="sf02_${gateid}_${wellid}_dc_I_source_A" curve(v."drain",i."source") outfile="sf02_${gateid}_${wellid}_dc_I_source_A.dat"
+extract name="sf02_${gateid}_${wellid}_dc_I_bulk_A" curve(v."drain",i."bulk") outfile="sf02_${gateid}_${wellid}_dc_I_bulk_A.dat"
+extract name="sf02_${gateid}_${wellid}_dc_V_gate_V" curve(v."drain",v."gate") outfile="sf02_${gateid}_${wellid}_dc_V_gate_V.dat"
+extract name="sf02_${gateid}_${wellid}_dc_V_well_V" curve(v."drain",v."well") outfile="sf02_${gateid}_${wellid}_dc_V_well_V.dat"
+extract name="sf02_${gateid}_${wellid}_dc_V_source_V" curve(v."drain",v."source") outfile="sf02_${gateid}_${wellid}_dc_V_source_V.dat"
+extract name="sf02_${gateid}_${wellid}_dc_V_bulk_V" curve(v."drain",v."bulk") outfile="sf02_${gateid}_${wellid}_dc_V_bulk_V.dat"
+extract name="sf02_${gateid}_${wellid}_dc_IE_drain_A" curve(v."drain",ie."drain") outfile="sf02_${gateid}_${wellid}_dc_IE_drain_A.dat"
+extract name="sf02_${gateid}_${wellid}_dc_IE_source_A" curve(v."drain",ie."source") outfile="sf02_${gateid}_${wellid}_dc_IE_source_A.dat"
+extract name="sf02_${gateid}_${wellid}_dc_IH_drain_A" curve(v."drain",ih."drain") outfile="sf02_${gateid}_${wellid}_dc_IH_drain_A.dat"
+extract name="sf02_${gateid}_${wellid}_dc_IH_source_A" curve(v."drain",ih."source") outfile="sf02_${gateid}_${wellid}_dc_IH_source_A.dat"
+
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+if cond=($vgateval > 0.0)
+solve vgate=0.1 name=gate vstep=0.1 vfinal=$vgateval
+if.end
+if cond=($vwellval > 0.0)
+solve vwell=0.1 name=well vstep=0.1 vfinal=$vwellval
+if.end
+log outf=sf02_${gateid}_${wellid}_lf.log
+solve vdrain=0 name=drain vstep=0.2 vfinal=1.2 ac freq=1e6 direct
+log off
+extract init infile="sf02_${gateid}_${wellid}_lf.log"
+extract name="sf02_${gateid}_${wellid}_lf_V_gate_V" curve(v."drain",v."gate") outfile="sf02_${gateid}_${wellid}_lf_V_gate_V.dat"
+extract name="sf02_${gateid}_${wellid}_lf_V_well_V" curve(v."drain",v."well") outfile="sf02_${gateid}_${wellid}_lf_V_well_V.dat"
+extract name="sf02_${gateid}_${wellid}_lf_V_source_V" curve(v."drain",v."source") outfile="sf02_${gateid}_${wellid}_lf_V_source_V.dat"
+extract name="sf02_${gateid}_${wellid}_lf_V_bulk_V" curve(v."drain",v."bulk") outfile="sf02_${gateid}_${wellid}_lf_V_bulk_V.dat"
+extract name="sf02_${gateid}_${wellid}_lf_freq_Hz" curve(v."drain",frequency) outfile="sf02_${gateid}_${wellid}_lf_freq_Hz.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_gate_gate_F" curve(v."drain",c."gate""gate") outfile="sf02_${gateid}_${wellid}_lf_C_gate_gate_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_gate_well_F" curve(v."drain",c."gate""well") outfile="sf02_${gateid}_${wellid}_lf_C_gate_well_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_gate_drain_F" curve(v."drain",c."gate""drain") outfile="sf02_${gateid}_${wellid}_lf_C_gate_drain_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_gate_source_F" curve(v."drain",c."gate""source") outfile="sf02_${gateid}_${wellid}_lf_C_gate_source_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_gate_bulk_F" curve(v."drain",c."gate""bulk") outfile="sf02_${gateid}_${wellid}_lf_C_gate_bulk_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_well_gate_F" curve(v."drain",c."well""gate") outfile="sf02_${gateid}_${wellid}_lf_C_well_gate_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_well_well_F" curve(v."drain",c."well""well") outfile="sf02_${gateid}_${wellid}_lf_C_well_well_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_well_drain_F" curve(v."drain",c."well""drain") outfile="sf02_${gateid}_${wellid}_lf_C_well_drain_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_well_source_F" curve(v."drain",c."well""source") outfile="sf02_${gateid}_${wellid}_lf_C_well_source_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_well_bulk_F" curve(v."drain",c."well""bulk") outfile="sf02_${gateid}_${wellid}_lf_C_well_bulk_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_drain_gate_F" curve(v."drain",c."drain""gate") outfile="sf02_${gateid}_${wellid}_lf_C_drain_gate_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_drain_well_F" curve(v."drain",c."drain""well") outfile="sf02_${gateid}_${wellid}_lf_C_drain_well_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_drain_drain_F" curve(v."drain",c."drain""drain") outfile="sf02_${gateid}_${wellid}_lf_C_drain_drain_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_drain_source_F" curve(v."drain",c."drain""source") outfile="sf02_${gateid}_${wellid}_lf_C_drain_source_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_drain_bulk_F" curve(v."drain",c."drain""bulk") outfile="sf02_${gateid}_${wellid}_lf_C_drain_bulk_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_source_gate_F" curve(v."drain",c."source""gate") outfile="sf02_${gateid}_${wellid}_lf_C_source_gate_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_source_well_F" curve(v."drain",c."source""well") outfile="sf02_${gateid}_${wellid}_lf_C_source_well_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_source_drain_F" curve(v."drain",c."source""drain") outfile="sf02_${gateid}_${wellid}_lf_C_source_drain_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_source_source_F" curve(v."drain",c."source""source") outfile="sf02_${gateid}_${wellid}_lf_C_source_source_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_source_bulk_F" curve(v."drain",c."source""bulk") outfile="sf02_${gateid}_${wellid}_lf_C_source_bulk_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_bulk_gate_F" curve(v."drain",c."bulk""gate") outfile="sf02_${gateid}_${wellid}_lf_C_bulk_gate_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_bulk_well_F" curve(v."drain",c."bulk""well") outfile="sf02_${gateid}_${wellid}_lf_C_bulk_well_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_bulk_drain_F" curve(v."drain",c."bulk""drain") outfile="sf02_${gateid}_${wellid}_lf_C_bulk_drain_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_bulk_source_F" curve(v."drain",c."bulk""source") outfile="sf02_${gateid}_${wellid}_lf_C_bulk_source_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_C_bulk_bulk_F" curve(v."drain",c."bulk""bulk") outfile="sf02_${gateid}_${wellid}_lf_C_bulk_bulk_F.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_gate_gate_S" curve(v."drain",g."gate""gate") outfile="sf02_${gateid}_${wellid}_lf_G_gate_gate_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_gate_well_S" curve(v."drain",g."gate""well") outfile="sf02_${gateid}_${wellid}_lf_G_gate_well_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_gate_drain_S" curve(v."drain",g."gate""drain") outfile="sf02_${gateid}_${wellid}_lf_G_gate_drain_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_gate_source_S" curve(v."drain",g."gate""source") outfile="sf02_${gateid}_${wellid}_lf_G_gate_source_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_gate_bulk_S" curve(v."drain",g."gate""bulk") outfile="sf02_${gateid}_${wellid}_lf_G_gate_bulk_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_well_gate_S" curve(v."drain",g."well""gate") outfile="sf02_${gateid}_${wellid}_lf_G_well_gate_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_well_well_S" curve(v."drain",g."well""well") outfile="sf02_${gateid}_${wellid}_lf_G_well_well_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_well_drain_S" curve(v."drain",g."well""drain") outfile="sf02_${gateid}_${wellid}_lf_G_well_drain_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_well_source_S" curve(v."drain",g."well""source") outfile="sf02_${gateid}_${wellid}_lf_G_well_source_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_well_bulk_S" curve(v."drain",g."well""bulk") outfile="sf02_${gateid}_${wellid}_lf_G_well_bulk_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_drain_gate_S" curve(v."drain",g."drain""gate") outfile="sf02_${gateid}_${wellid}_lf_G_drain_gate_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_drain_well_S" curve(v."drain",g."drain""well") outfile="sf02_${gateid}_${wellid}_lf_G_drain_well_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_drain_drain_S" curve(v."drain",g."drain""drain") outfile="sf02_${gateid}_${wellid}_lf_G_drain_drain_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_drain_source_S" curve(v."drain",g."drain""source") outfile="sf02_${gateid}_${wellid}_lf_G_drain_source_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_drain_bulk_S" curve(v."drain",g."drain""bulk") outfile="sf02_${gateid}_${wellid}_lf_G_drain_bulk_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_source_gate_S" curve(v."drain",g."source""gate") outfile="sf02_${gateid}_${wellid}_lf_G_source_gate_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_source_well_S" curve(v."drain",g."source""well") outfile="sf02_${gateid}_${wellid}_lf_G_source_well_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_source_drain_S" curve(v."drain",g."source""drain") outfile="sf02_${gateid}_${wellid}_lf_G_source_drain_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_source_source_S" curve(v."drain",g."source""source") outfile="sf02_${gateid}_${wellid}_lf_G_source_source_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_source_bulk_S" curve(v."drain",g."source""bulk") outfile="sf02_${gateid}_${wellid}_lf_G_source_bulk_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_bulk_gate_S" curve(v."drain",g."bulk""gate") outfile="sf02_${gateid}_${wellid}_lf_G_bulk_gate_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_bulk_well_S" curve(v."drain",g."bulk""well") outfile="sf02_${gateid}_${wellid}_lf_G_bulk_well_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_bulk_drain_S" curve(v."drain",g."bulk""drain") outfile="sf02_${gateid}_${wellid}_lf_G_bulk_drain_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_bulk_source_S" curve(v."drain",g."bulk""source") outfile="sf02_${gateid}_${wellid}_lf_G_bulk_source_S.dat"
+extract name="sf02_${gateid}_${wellid}_lf_G_bulk_bulk_S" curve(v."drain",g."bulk""bulk") outfile="sf02_${gateid}_${wellid}_lf_G_bulk_bulk_S.dat"
+l.end
+l.end
+
+go atlas
+TITLE S-FED sf03 nominal DC and AC
+mesh width=1
+# Geometry in micrometres. Original 10 + 5 + 10 nm channel.
+set LDrain=0.03
+set LSource=0.03
+set GateDrain=0.01
+set GateSource=0.01
+set Gap=0.005
+set tox=0.0008
+set tsiUp=0.003
+set tsiDown=0.007
+set tsi=$tsiUp+$tsiDown
+set tBox=0.145
+set DrainStart=0.000
+set tsiMidle=$tsiUp
+set L=$DrainStart+$LDrain+$LSource+$GateDrain+$GateSource+$Gap
+set H=$tsi+$tBox
+set DrainEnd=$DrainStart+$LDrain
+set SourceStart=$DrainStart+$LDrain+$GateDrain+$GateSource+$Gap
+set SourceEnd=$L
+set GateDrainEnd=$DrainStart+$LDrain+$GateDrain
+set GateSourceStart=$GateDrainEnd+$Gap
+set MeshSpacingHD=0.001
+set MeshSpacingLD=0.0025
+set MeshSpacingVLD=0.010
+set FormFactor=$GateDrain/$tsi
+set VDD=1.2
+set VDDmid=$VDD/2
+
+# Mesh
+x.mesh loc=$DrainStart       spac=$MeshSpacingLD
+x.mesh loc=$DrainEnd         spac=$MeshSpacingLD
+x.mesh loc=$GateDrainEnd     spac=$MeshSpacingHD
+x.mesh loc=$GateSourceStart  spac=$MeshSpacingHD
+x.mesh loc=$SourceStart      spac=$MeshSpacingLD
+x.mesh loc=$L                spac=$MeshSpacingLD
+y.mesh loc=-$tox             spac=$MeshSpacingHD
+y.mesh loc=0                 spac=$MeshSpacingHD
+y.mesh loc=$tsi              spac=$MeshSpacingHD
+y.mesh loc=$H                spac=$MeshSpacingVLD
+
+# Oxides, split reservoirs and channel
+region      num=1 x.min=$DrainStart x.max=$L y.min=$tsi \
+y.max=$H  oxide
+region      num=2 x.min=$DrainStart x.max=$L y.min=-$tox \
+y.max=0 oxide
+region      num=3 x.min=$DrainStart x.max=$DrainEnd y.min=0 \
+y.max=$tsiMidle silicon
+region      num=4 x.min=$DrainStart  x.max=$DrainEnd  y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=5 x.min=$SourceStart x.max=$L y.min=0 \
+y.max=$tsiMidle  silicon
+region      num=6 x.min=$SourceStart x.max=$L y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=7 x.min=$DrainEnd x.max=$SourceStart  y.min=0 \
+y.max=$tsi  silicon
+
+# Contact numbers for MEASURE. gate = gd, well = gs.
+electrode number=1 name=gate x.min=$DrainEnd x.max=$GateDrainEnd y.min=-$tox \
+y.max=-$tox
+electrode number=2 name=well x.min=$GateSourceStart x.max=$SourceStart y.min=-$tox \
+y.max=-$tox
+electrode number=3 name=drain x.min=$DrainStart x.max=$DrainStart y.min=0 \
+y.max=$tsi
+electrode number=4 name=source x.min=$L x.max=$L y.min=0 \
+y.max=$tsi
+electrode number=5 name=bulk x.min=$DrainStart x.max=$L y.min=$H \
+y.max=$H
+
+# Original doping, work functions and transport physics
+doping       uniform conc=1e21 p.type  reg=3
+doping       uniform conc=1e21 n.type  reg=4
+doping       uniform conc=1e21 n.type  reg=5
+doping       uniform conc=1e21 p.type  reg=6
+doping       uniform conc=1e0 p.type   reg=7
+contact      name=gate workfun=4.7
+contact      name=well workfun=4.7
+models conmob srh auger fermidirac auggen consrh bgn fldmob print temperature=300
+method newton carriers=2 trap itlimit=80 dt.max=1e-12
+output charge con.band val.band e.field e.mobility qfn qfp
+
+loop steps=3
+assign name=gateid c.value="g00" delta=1
+assign name=vgateval n.value=0 delta=0.6
+loop steps=3
+assign name=wellid c.value="w00" delta=1
+assign name=vwellval n.value=0 delta=0.6
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+if cond=($vgateval > 0.0)
+solve vgate=0.1 name=gate vstep=0.1 vfinal=$vgateval
+if.end
+if cond=($vwellval > 0.0)
+solve vwell=0.1 name=well vstep=0.1 vfinal=$vwellval
+if.end
+log outf=sf03_${gateid}_${wellid}_dc.log j.electron j.hole
+solve vdrain=0 name=drain vstep=0.2 vfinal=1.2
+log off
+extract init infile="sf03_${gateid}_${wellid}_dc.log"
+extract name="sf03_${gateid}_${wellid}_dc_I_gate_A" curve(v."drain",i."gate") outfile="sf03_${gateid}_${wellid}_dc_I_gate_A.dat"
+extract name="sf03_${gateid}_${wellid}_dc_I_well_A" curve(v."drain",i."well") outfile="sf03_${gateid}_${wellid}_dc_I_well_A.dat"
+extract name="sf03_${gateid}_${wellid}_dc_I_drain_A" curve(v."drain",i."drain") outfile="sf03_${gateid}_${wellid}_dc_I_drain_A.dat"
+extract name="sf03_${gateid}_${wellid}_dc_I_source_A" curve(v."drain",i."source") outfile="sf03_${gateid}_${wellid}_dc_I_source_A.dat"
+extract name="sf03_${gateid}_${wellid}_dc_I_bulk_A" curve(v."drain",i."bulk") outfile="sf03_${gateid}_${wellid}_dc_I_bulk_A.dat"
+extract name="sf03_${gateid}_${wellid}_dc_V_gate_V" curve(v."drain",v."gate") outfile="sf03_${gateid}_${wellid}_dc_V_gate_V.dat"
+extract name="sf03_${gateid}_${wellid}_dc_V_well_V" curve(v."drain",v."well") outfile="sf03_${gateid}_${wellid}_dc_V_well_V.dat"
+extract name="sf03_${gateid}_${wellid}_dc_V_source_V" curve(v."drain",v."source") outfile="sf03_${gateid}_${wellid}_dc_V_source_V.dat"
+extract name="sf03_${gateid}_${wellid}_dc_V_bulk_V" curve(v."drain",v."bulk") outfile="sf03_${gateid}_${wellid}_dc_V_bulk_V.dat"
+extract name="sf03_${gateid}_${wellid}_dc_IE_drain_A" curve(v."drain",ie."drain") outfile="sf03_${gateid}_${wellid}_dc_IE_drain_A.dat"
+extract name="sf03_${gateid}_${wellid}_dc_IE_source_A" curve(v."drain",ie."source") outfile="sf03_${gateid}_${wellid}_dc_IE_source_A.dat"
+extract name="sf03_${gateid}_${wellid}_dc_IH_drain_A" curve(v."drain",ih."drain") outfile="sf03_${gateid}_${wellid}_dc_IH_drain_A.dat"
+extract name="sf03_${gateid}_${wellid}_dc_IH_source_A" curve(v."drain",ih."source") outfile="sf03_${gateid}_${wellid}_dc_IH_source_A.dat"
+
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+if cond=($vgateval > 0.0)
+solve vgate=0.1 name=gate vstep=0.1 vfinal=$vgateval
+if.end
+if cond=($vwellval > 0.0)
+solve vwell=0.1 name=well vstep=0.1 vfinal=$vwellval
+if.end
+log outf=sf03_${gateid}_${wellid}_lf.log
+solve vdrain=0 name=drain vstep=0.2 vfinal=1.2 ac freq=1e6 direct
+log off
+extract init infile="sf03_${gateid}_${wellid}_lf.log"
+extract name="sf03_${gateid}_${wellid}_lf_V_gate_V" curve(v."drain",v."gate") outfile="sf03_${gateid}_${wellid}_lf_V_gate_V.dat"
+extract name="sf03_${gateid}_${wellid}_lf_V_well_V" curve(v."drain",v."well") outfile="sf03_${gateid}_${wellid}_lf_V_well_V.dat"
+extract name="sf03_${gateid}_${wellid}_lf_V_source_V" curve(v."drain",v."source") outfile="sf03_${gateid}_${wellid}_lf_V_source_V.dat"
+extract name="sf03_${gateid}_${wellid}_lf_V_bulk_V" curve(v."drain",v."bulk") outfile="sf03_${gateid}_${wellid}_lf_V_bulk_V.dat"
+extract name="sf03_${gateid}_${wellid}_lf_freq_Hz" curve(v."drain",frequency) outfile="sf03_${gateid}_${wellid}_lf_freq_Hz.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_gate_gate_F" curve(v."drain",c."gate""gate") outfile="sf03_${gateid}_${wellid}_lf_C_gate_gate_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_gate_well_F" curve(v."drain",c."gate""well") outfile="sf03_${gateid}_${wellid}_lf_C_gate_well_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_gate_drain_F" curve(v."drain",c."gate""drain") outfile="sf03_${gateid}_${wellid}_lf_C_gate_drain_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_gate_source_F" curve(v."drain",c."gate""source") outfile="sf03_${gateid}_${wellid}_lf_C_gate_source_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_gate_bulk_F" curve(v."drain",c."gate""bulk") outfile="sf03_${gateid}_${wellid}_lf_C_gate_bulk_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_well_gate_F" curve(v."drain",c."well""gate") outfile="sf03_${gateid}_${wellid}_lf_C_well_gate_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_well_well_F" curve(v."drain",c."well""well") outfile="sf03_${gateid}_${wellid}_lf_C_well_well_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_well_drain_F" curve(v."drain",c."well""drain") outfile="sf03_${gateid}_${wellid}_lf_C_well_drain_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_well_source_F" curve(v."drain",c."well""source") outfile="sf03_${gateid}_${wellid}_lf_C_well_source_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_well_bulk_F" curve(v."drain",c."well""bulk") outfile="sf03_${gateid}_${wellid}_lf_C_well_bulk_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_drain_gate_F" curve(v."drain",c."drain""gate") outfile="sf03_${gateid}_${wellid}_lf_C_drain_gate_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_drain_well_F" curve(v."drain",c."drain""well") outfile="sf03_${gateid}_${wellid}_lf_C_drain_well_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_drain_drain_F" curve(v."drain",c."drain""drain") outfile="sf03_${gateid}_${wellid}_lf_C_drain_drain_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_drain_source_F" curve(v."drain",c."drain""source") outfile="sf03_${gateid}_${wellid}_lf_C_drain_source_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_drain_bulk_F" curve(v."drain",c."drain""bulk") outfile="sf03_${gateid}_${wellid}_lf_C_drain_bulk_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_source_gate_F" curve(v."drain",c."source""gate") outfile="sf03_${gateid}_${wellid}_lf_C_source_gate_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_source_well_F" curve(v."drain",c."source""well") outfile="sf03_${gateid}_${wellid}_lf_C_source_well_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_source_drain_F" curve(v."drain",c."source""drain") outfile="sf03_${gateid}_${wellid}_lf_C_source_drain_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_source_source_F" curve(v."drain",c."source""source") outfile="sf03_${gateid}_${wellid}_lf_C_source_source_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_source_bulk_F" curve(v."drain",c."source""bulk") outfile="sf03_${gateid}_${wellid}_lf_C_source_bulk_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_bulk_gate_F" curve(v."drain",c."bulk""gate") outfile="sf03_${gateid}_${wellid}_lf_C_bulk_gate_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_bulk_well_F" curve(v."drain",c."bulk""well") outfile="sf03_${gateid}_${wellid}_lf_C_bulk_well_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_bulk_drain_F" curve(v."drain",c."bulk""drain") outfile="sf03_${gateid}_${wellid}_lf_C_bulk_drain_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_bulk_source_F" curve(v."drain",c."bulk""source") outfile="sf03_${gateid}_${wellid}_lf_C_bulk_source_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_C_bulk_bulk_F" curve(v."drain",c."bulk""bulk") outfile="sf03_${gateid}_${wellid}_lf_C_bulk_bulk_F.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_gate_gate_S" curve(v."drain",g."gate""gate") outfile="sf03_${gateid}_${wellid}_lf_G_gate_gate_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_gate_well_S" curve(v."drain",g."gate""well") outfile="sf03_${gateid}_${wellid}_lf_G_gate_well_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_gate_drain_S" curve(v."drain",g."gate""drain") outfile="sf03_${gateid}_${wellid}_lf_G_gate_drain_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_gate_source_S" curve(v."drain",g."gate""source") outfile="sf03_${gateid}_${wellid}_lf_G_gate_source_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_gate_bulk_S" curve(v."drain",g."gate""bulk") outfile="sf03_${gateid}_${wellid}_lf_G_gate_bulk_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_well_gate_S" curve(v."drain",g."well""gate") outfile="sf03_${gateid}_${wellid}_lf_G_well_gate_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_well_well_S" curve(v."drain",g."well""well") outfile="sf03_${gateid}_${wellid}_lf_G_well_well_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_well_drain_S" curve(v."drain",g."well""drain") outfile="sf03_${gateid}_${wellid}_lf_G_well_drain_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_well_source_S" curve(v."drain",g."well""source") outfile="sf03_${gateid}_${wellid}_lf_G_well_source_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_well_bulk_S" curve(v."drain",g."well""bulk") outfile="sf03_${gateid}_${wellid}_lf_G_well_bulk_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_drain_gate_S" curve(v."drain",g."drain""gate") outfile="sf03_${gateid}_${wellid}_lf_G_drain_gate_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_drain_well_S" curve(v."drain",g."drain""well") outfile="sf03_${gateid}_${wellid}_lf_G_drain_well_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_drain_drain_S" curve(v."drain",g."drain""drain") outfile="sf03_${gateid}_${wellid}_lf_G_drain_drain_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_drain_source_S" curve(v."drain",g."drain""source") outfile="sf03_${gateid}_${wellid}_lf_G_drain_source_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_drain_bulk_S" curve(v."drain",g."drain""bulk") outfile="sf03_${gateid}_${wellid}_lf_G_drain_bulk_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_source_gate_S" curve(v."drain",g."source""gate") outfile="sf03_${gateid}_${wellid}_lf_G_source_gate_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_source_well_S" curve(v."drain",g."source""well") outfile="sf03_${gateid}_${wellid}_lf_G_source_well_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_source_drain_S" curve(v."drain",g."source""drain") outfile="sf03_${gateid}_${wellid}_lf_G_source_drain_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_source_source_S" curve(v."drain",g."source""source") outfile="sf03_${gateid}_${wellid}_lf_G_source_source_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_source_bulk_S" curve(v."drain",g."source""bulk") outfile="sf03_${gateid}_${wellid}_lf_G_source_bulk_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_bulk_gate_S" curve(v."drain",g."bulk""gate") outfile="sf03_${gateid}_${wellid}_lf_G_bulk_gate_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_bulk_well_S" curve(v."drain",g."bulk""well") outfile="sf03_${gateid}_${wellid}_lf_G_bulk_well_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_bulk_drain_S" curve(v."drain",g."bulk""drain") outfile="sf03_${gateid}_${wellid}_lf_G_bulk_drain_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_bulk_source_S" curve(v."drain",g."bulk""source") outfile="sf03_${gateid}_${wellid}_lf_G_bulk_source_S.dat"
+extract name="sf03_${gateid}_${wellid}_lf_G_bulk_bulk_S" curve(v."drain",g."bulk""bulk") outfile="sf03_${gateid}_${wellid}_lf_G_bulk_bulk_S.dat"
+l.end
+l.end
+
+
+# Part 2. Electrostatic charge. Each report belongs to one electrode and one DC bias.
+
+# This is last so that a release without MEASURE still produces the DC and AC data.
+
+go atlas
+TITLE S-FED sf00 pilot contact charge
+mesh width=1
+# Geometry in micrometres. Original 10 + 5 + 10 nm channel.
+set LDrain=0.03
+set LSource=0.03
+set GateDrain=0.01
+set GateSource=0.01
+set Gap=0.005
+set tox=0.0008
+set tsiUp=0.003
+set tsiDown=0.007
+set tsi=$tsiUp+$tsiDown
+set tBox=0.145
+set DrainStart=0.000
+set tsiMidle=$tsiUp
+set L=$DrainStart+$LDrain+$LSource+$GateDrain+$GateSource+$Gap
+set H=$tsi+$tBox
+set DrainEnd=$DrainStart+$LDrain
+set SourceStart=$DrainStart+$LDrain+$GateDrain+$GateSource+$Gap
+set SourceEnd=$L
+set GateDrainEnd=$DrainStart+$LDrain+$GateDrain
+set GateSourceStart=$GateDrainEnd+$Gap
+set MeshSpacingHD=0.001
+set MeshSpacingLD=0.0025
+set MeshSpacingVLD=0.010
+set FormFactor=$GateDrain/$tsi
+set VDD=1.2
+set VDDmid=$VDD/2
+
+# Mesh
+x.mesh loc=$DrainStart       spac=$MeshSpacingLD
+x.mesh loc=$DrainEnd         spac=$MeshSpacingLD
+x.mesh loc=$GateDrainEnd     spac=$MeshSpacingHD
+x.mesh loc=$GateSourceStart  spac=$MeshSpacingHD
+x.mesh loc=$SourceStart      spac=$MeshSpacingLD
+x.mesh loc=$L                spac=$MeshSpacingLD
+y.mesh loc=-$tox             spac=$MeshSpacingHD
+y.mesh loc=0                 spac=$MeshSpacingHD
+y.mesh loc=$tsi              spac=$MeshSpacingHD
+y.mesh loc=$H                spac=$MeshSpacingVLD
+
+# Oxides, split reservoirs and channel
+region      num=1 x.min=$DrainStart x.max=$L y.min=$tsi \
+y.max=$H  oxide
+region      num=2 x.min=$DrainStart x.max=$L y.min=-$tox \
+y.max=0 oxide
+region      num=3 x.min=$DrainStart x.max=$DrainEnd y.min=0 \
+y.max=$tsiMidle silicon
+region      num=4 x.min=$DrainStart  x.max=$DrainEnd  y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=5 x.min=$SourceStart x.max=$L y.min=0 \
+y.max=$tsiMidle  silicon
+region      num=6 x.min=$SourceStart x.max=$L y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=7 x.min=$DrainEnd x.max=$SourceStart  y.min=0 \
+y.max=$tsi  silicon
+
+# Contact numbers for MEASURE. gate = gd, well = gs.
+electrode number=1 name=gate x.min=$DrainEnd x.max=$GateDrainEnd y.min=-$tox \
+y.max=-$tox
+electrode number=2 name=well x.min=$GateSourceStart x.max=$SourceStart y.min=-$tox \
+y.max=-$tox
+electrode number=3 name=drain x.min=$DrainStart x.max=$DrainStart y.min=0 \
+y.max=$tsi
+electrode number=4 name=source x.min=$L x.max=$L y.min=0 \
+y.max=$tsi
+electrode number=5 name=bulk x.min=$DrainStart x.max=$L y.min=$H \
+y.max=$H
+
+# Original doping, work functions and transport physics
+doping       uniform conc=1e21 p.type  reg=3
+doping       uniform conc=1e21 n.type  reg=4
+doping       uniform conc=1e21 n.type  reg=5
+doping       uniform conc=1e21 p.type  reg=6
+doping       uniform conc=1e0 p.type   reg=7
+contact      name=gate workfun=4.7
+contact      name=well workfun=4.7
+models conmob srh auger fermidirac auggen consrh bgn fldmob print temperature=300
+method newton carriers=2 trap itlimit=80 dt.max=1e-12
+output charge con.band val.band e.field e.mobility qfn qfp
+
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.1 name=gate vstep=0.1 vfinal=0.6
+solve vwell=0.1 name=well vstep=0.1 vfinal=0.6
+loop steps=13
+assign name=drainid c.value="d00" delta=1
+assign name=vdrainval n.value=0 delta=0.1
+solve vdrain=$vdrainval
+measure metal.ch contact=1 outfile=sf00_g00_w00_${drainid}_Q_gate.dat
+measure metal.ch contact=2 outfile=sf00_g00_w00_${drainid}_Q_well.dat
+measure metal.ch contact=3 outfile=sf00_g00_w00_${drainid}_Q_drain.dat
+measure metal.ch contact=4 outfile=sf00_g00_w00_${drainid}_Q_source.dat
+measure metal.ch contact=5 outfile=sf00_g00_w00_${drainid}_Q_bulk.dat
+l.end
+
+go atlas
+TITLE S-FED sf01 nominal contact charge
+mesh width=1
+# Geometry in micrometres. Original 10 + 5 + 10 nm channel.
+set LDrain=0.03
+set LSource=0.03
+set GateDrain=0.01
+set GateSource=0.01
+set Gap=0.005
+set tox=0.0008
+set tsiUp=0.003
+set tsiDown=0.007
+set tsi=$tsiUp+$tsiDown
+set tBox=0.145
+set DrainStart=0.000
+set tsiMidle=$tsiUp
+set L=$DrainStart+$LDrain+$LSource+$GateDrain+$GateSource+$Gap
+set H=$tsi+$tBox
+set DrainEnd=$DrainStart+$LDrain
+set SourceStart=$DrainStart+$LDrain+$GateDrain+$GateSource+$Gap
+set SourceEnd=$L
+set GateDrainEnd=$DrainStart+$LDrain+$GateDrain
+set GateSourceStart=$GateDrainEnd+$Gap
+set MeshSpacingHD=0.001
+set MeshSpacingLD=0.0025
+set MeshSpacingVLD=0.010
+set FormFactor=$GateDrain/$tsi
+set VDD=1.2
+set VDDmid=$VDD/2
+
+# Mesh
+x.mesh loc=$DrainStart       spac=$MeshSpacingLD
+x.mesh loc=$DrainEnd         spac=$MeshSpacingLD
+x.mesh loc=$GateDrainEnd     spac=$MeshSpacingHD
+x.mesh loc=$GateSourceStart  spac=$MeshSpacingHD
+x.mesh loc=$SourceStart      spac=$MeshSpacingLD
+x.mesh loc=$L                spac=$MeshSpacingLD
+y.mesh loc=-$tox             spac=$MeshSpacingHD
+y.mesh loc=0                 spac=$MeshSpacingHD
+y.mesh loc=$tsi              spac=$MeshSpacingHD
+y.mesh loc=$H                spac=$MeshSpacingVLD
+
+# Oxides, split reservoirs and channel
+region      num=1 x.min=$DrainStart x.max=$L y.min=$tsi \
+y.max=$H  oxide
+region      num=2 x.min=$DrainStart x.max=$L y.min=-$tox \
+y.max=0 oxide
+region      num=3 x.min=$DrainStart x.max=$DrainEnd y.min=0 \
+y.max=$tsiMidle silicon
+region      num=4 x.min=$DrainStart  x.max=$DrainEnd  y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=5 x.min=$SourceStart x.max=$L y.min=0 \
+y.max=$tsiMidle  silicon
+region      num=6 x.min=$SourceStart x.max=$L y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=7 x.min=$DrainEnd x.max=$SourceStart  y.min=0 \
+y.max=$tsi  silicon
+
+# Contact numbers for MEASURE. gate = gd, well = gs.
+electrode number=1 name=gate x.min=$DrainEnd x.max=$GateDrainEnd y.min=-$tox \
+y.max=-$tox
+electrode number=2 name=well x.min=$GateSourceStart x.max=$SourceStart y.min=-$tox \
+y.max=-$tox
+electrode number=3 name=drain x.min=$DrainStart x.max=$DrainStart y.min=0 \
+y.max=$tsi
+electrode number=4 name=source x.min=$L x.max=$L y.min=0 \
+y.max=$tsi
+electrode number=5 name=bulk x.min=$DrainStart x.max=$L y.min=$H \
+y.max=$H
+
+# Original doping, work functions and transport physics
+doping       uniform conc=1e21 p.type  reg=3
+doping       uniform conc=1e21 n.type  reg=4
+doping       uniform conc=1e21 n.type  reg=5
+doping       uniform conc=1e21 p.type  reg=6
+doping       uniform conc=1e0 p.type   reg=7
+contact      name=gate workfun=4.7
+contact      name=well workfun=4.7
+models conmob srh auger fermidirac auggen consrh bgn fldmob print temperature=300
+method newton carriers=2 trap itlimit=80 dt.max=1e-12
+output charge con.band val.band e.field e.mobility qfn qfp
+
+loop steps=5
+assign name=gateid c.value="g00" delta=1
+assign name=vgateval n.value=0 delta=0.3
+loop steps=5
+assign name=wellid c.value="w00" delta=1
+assign name=vwellval n.value=0 delta=0.3
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+if cond=($vgateval > 0.0)
+solve vgate=0.1 name=gate vstep=0.1 vfinal=$vgateval
+if.end
+if cond=($vwellval > 0.0)
+solve vwell=0.1 name=well vstep=0.1 vfinal=$vwellval
+if.end
+loop steps=13
+assign name=drainid c.value="d00" delta=1
+assign name=vdrainval n.value=0 delta=0.1
+solve vdrain=$vdrainval
+measure metal.ch contact=1 outfile=sf01_${gateid}_${wellid}_${drainid}_Q_gate.dat
+measure metal.ch contact=2 outfile=sf01_${gateid}_${wellid}_${drainid}_Q_well.dat
+measure metal.ch contact=3 outfile=sf01_${gateid}_${wellid}_${drainid}_Q_drain.dat
+measure metal.ch contact=4 outfile=sf01_${gateid}_${wellid}_${drainid}_Q_source.dat
+measure metal.ch contact=5 outfile=sf01_${gateid}_${wellid}_${drainid}_Q_bulk.dat
+l.end
+l.end
+l.end
+
+go atlas
+TITLE S-FED sf02 nominal contact charge
+mesh width=1
+# Geometry in micrometres. Original 10 + 5 + 10 nm channel.
+set LDrain=0.03
+set LSource=0.03
+set GateDrain=0.01
+set GateSource=0.01
+set Gap=0.005
+set tox=0.0008
+set tsiUp=0.003
+set tsiDown=0.007
+set tsi=$tsiUp+$tsiDown
+set tBox=0.145
+set DrainStart=0.000
+set tsiMidle=$tsiUp
+set L=$DrainStart+$LDrain+$LSource+$GateDrain+$GateSource+$Gap
+set H=$tsi+$tBox
+set DrainEnd=$DrainStart+$LDrain
+set SourceStart=$DrainStart+$LDrain+$GateDrain+$GateSource+$Gap
+set SourceEnd=$L
+set GateDrainEnd=$DrainStart+$LDrain+$GateDrain
+set GateSourceStart=$GateDrainEnd+$Gap
+set MeshSpacingHD=0.001
+set MeshSpacingLD=0.0025
+set MeshSpacingVLD=0.010
+set FormFactor=$GateDrain/$tsi
+set VDD=1.2
+set VDDmid=$VDD/2
+
+# Mesh
+x.mesh loc=$DrainStart       spac=$MeshSpacingLD
+x.mesh loc=$DrainEnd         spac=$MeshSpacingLD
+x.mesh loc=$GateDrainEnd     spac=$MeshSpacingHD
+x.mesh loc=$GateSourceStart  spac=$MeshSpacingHD
+x.mesh loc=$SourceStart      spac=$MeshSpacingLD
+x.mesh loc=$L                spac=$MeshSpacingLD
+y.mesh loc=-$tox             spac=$MeshSpacingHD
+y.mesh loc=0                 spac=$MeshSpacingHD
+y.mesh loc=$tsi              spac=$MeshSpacingHD
+y.mesh loc=$H                spac=$MeshSpacingVLD
+
+# Oxides, split reservoirs and channel
+region      num=1 x.min=$DrainStart x.max=$L y.min=$tsi \
+y.max=$H  oxide
+region      num=2 x.min=$DrainStart x.max=$L y.min=-$tox \
+y.max=0 oxide
+region      num=3 x.min=$DrainStart x.max=$DrainEnd y.min=0 \
+y.max=$tsiMidle silicon
+region      num=4 x.min=$DrainStart  x.max=$DrainEnd  y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=5 x.min=$SourceStart x.max=$L y.min=0 \
+y.max=$tsiMidle  silicon
+region      num=6 x.min=$SourceStart x.max=$L y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=7 x.min=$DrainEnd x.max=$SourceStart  y.min=0 \
+y.max=$tsi  silicon
+
+# Contact numbers for MEASURE. gate = gd, well = gs.
+electrode number=1 name=gate x.min=$DrainEnd x.max=$GateDrainEnd y.min=-$tox \
+y.max=-$tox
+electrode number=2 name=well x.min=$GateSourceStart x.max=$SourceStart y.min=-$tox \
+y.max=-$tox
+electrode number=3 name=drain x.min=$DrainStart x.max=$DrainStart y.min=0 \
+y.max=$tsi
+electrode number=4 name=source x.min=$L x.max=$L y.min=0 \
+y.max=$tsi
+electrode number=5 name=bulk x.min=$DrainStart x.max=$L y.min=$H \
+y.max=$H
+
+# Original doping, work functions and transport physics
+doping       uniform conc=1e21 p.type  reg=3
+doping       uniform conc=1e21 n.type  reg=4
+doping       uniform conc=1e21 n.type  reg=5
+doping       uniform conc=1e21 p.type  reg=6
+doping       uniform conc=1e0 p.type   reg=7
+contact      name=gate workfun=4.7
+contact      name=well workfun=4.7
+models conmob srh auger fermidirac auggen consrh bgn fldmob print temperature=300
+method newton carriers=2 trap itlimit=80 dt.max=1e-12
+output charge con.band val.band e.field e.mobility qfn qfp
+
+loop steps=3
+assign name=gateid c.value="g00" delta=1
+assign name=vgateval n.value=0 delta=0.6
+loop steps=3
+assign name=wellid c.value="w00" delta=1
+assign name=vwellval n.value=0 delta=0.6
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=0.6
+if cond=($vgateval > 0.0)
+solve vgate=0.1 name=gate vstep=0.1 vfinal=$vgateval
+if.end
+if cond=($vwellval > 0.0)
+solve vwell=0.1 name=well vstep=0.1 vfinal=$vwellval
+if.end
+loop steps=7
+assign name=drainid c.value="d00" delta=1
+assign name=vdrainval n.value=0 delta=0.2
+solve vdrain=$vdrainval
+measure metal.ch contact=1 outfile=sf02_${gateid}_${wellid}_${drainid}_Q_gate.dat
+measure metal.ch contact=2 outfile=sf02_${gateid}_${wellid}_${drainid}_Q_well.dat
+measure metal.ch contact=3 outfile=sf02_${gateid}_${wellid}_${drainid}_Q_drain.dat
+measure metal.ch contact=4 outfile=sf02_${gateid}_${wellid}_${drainid}_Q_source.dat
+measure metal.ch contact=5 outfile=sf02_${gateid}_${wellid}_${drainid}_Q_bulk.dat
+l.end
+l.end
+l.end
+
+go atlas
+TITLE S-FED sf03 nominal contact charge
+mesh width=1
+# Geometry in micrometres. Original 10 + 5 + 10 nm channel.
+set LDrain=0.03
+set LSource=0.03
+set GateDrain=0.01
+set GateSource=0.01
+set Gap=0.005
+set tox=0.0008
+set tsiUp=0.003
+set tsiDown=0.007
+set tsi=$tsiUp+$tsiDown
+set tBox=0.145
+set DrainStart=0.000
+set tsiMidle=$tsiUp
+set L=$DrainStart+$LDrain+$LSource+$GateDrain+$GateSource+$Gap
+set H=$tsi+$tBox
+set DrainEnd=$DrainStart+$LDrain
+set SourceStart=$DrainStart+$LDrain+$GateDrain+$GateSource+$Gap
+set SourceEnd=$L
+set GateDrainEnd=$DrainStart+$LDrain+$GateDrain
+set GateSourceStart=$GateDrainEnd+$Gap
+set MeshSpacingHD=0.001
+set MeshSpacingLD=0.0025
+set MeshSpacingVLD=0.010
+set FormFactor=$GateDrain/$tsi
+set VDD=1.2
+set VDDmid=$VDD/2
+
+# Mesh
+x.mesh loc=$DrainStart       spac=$MeshSpacingLD
+x.mesh loc=$DrainEnd         spac=$MeshSpacingLD
+x.mesh loc=$GateDrainEnd     spac=$MeshSpacingHD
+x.mesh loc=$GateSourceStart  spac=$MeshSpacingHD
+x.mesh loc=$SourceStart      spac=$MeshSpacingLD
+x.mesh loc=$L                spac=$MeshSpacingLD
+y.mesh loc=-$tox             spac=$MeshSpacingHD
+y.mesh loc=0                 spac=$MeshSpacingHD
+y.mesh loc=$tsi              spac=$MeshSpacingHD
+y.mesh loc=$H                spac=$MeshSpacingVLD
+
+# Oxides, split reservoirs and channel
+region      num=1 x.min=$DrainStart x.max=$L y.min=$tsi \
+y.max=$H  oxide
+region      num=2 x.min=$DrainStart x.max=$L y.min=-$tox \
+y.max=0 oxide
+region      num=3 x.min=$DrainStart x.max=$DrainEnd y.min=0 \
+y.max=$tsiMidle silicon
+region      num=4 x.min=$DrainStart  x.max=$DrainEnd  y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=5 x.min=$SourceStart x.max=$L y.min=0 \
+y.max=$tsiMidle  silicon
+region      num=6 x.min=$SourceStart x.max=$L y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=7 x.min=$DrainEnd x.max=$SourceStart  y.min=0 \
+y.max=$tsi  silicon
+
+# Contact numbers for MEASURE. gate = gd, well = gs.
+electrode number=1 name=gate x.min=$DrainEnd x.max=$GateDrainEnd y.min=-$tox \
+y.max=-$tox
+electrode number=2 name=well x.min=$GateSourceStart x.max=$SourceStart y.min=-$tox \
+y.max=-$tox
+electrode number=3 name=drain x.min=$DrainStart x.max=$DrainStart y.min=0 \
+y.max=$tsi
+electrode number=4 name=source x.min=$L x.max=$L y.min=0 \
+y.max=$tsi
+electrode number=5 name=bulk x.min=$DrainStart x.max=$L y.min=$H \
+y.max=$H
+
+# Original doping, work functions and transport physics
+doping       uniform conc=1e21 p.type  reg=3
+doping       uniform conc=1e21 n.type  reg=4
+doping       uniform conc=1e21 n.type  reg=5
+doping       uniform conc=1e21 p.type  reg=6
+doping       uniform conc=1e0 p.type   reg=7
+contact      name=gate workfun=4.7
+contact      name=well workfun=4.7
+models conmob srh auger fermidirac auggen consrh bgn fldmob print temperature=300
+method newton carriers=2 trap itlimit=80 dt.max=1e-12
+output charge con.band val.band e.field e.mobility qfn qfp
+
+loop steps=3
+assign name=gateid c.value="g00" delta=1
+assign name=vgateval n.value=0 delta=0.6
+loop steps=3
+assign name=wellid c.value="w00" delta=1
+assign name=vwellval n.value=0 delta=0.6
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vsource=0.1 name=source vstep=0.1 vfinal=1.2
+if cond=($vgateval > 0.0)
+solve vgate=0.1 name=gate vstep=0.1 vfinal=$vgateval
+if.end
+if cond=($vwellval > 0.0)
+solve vwell=0.1 name=well vstep=0.1 vfinal=$vwellval
+if.end
+loop steps=7
+assign name=drainid c.value="d00" delta=1
+assign name=vdrainval n.value=0 delta=0.2
+solve vdrain=$vdrainval
+measure metal.ch contact=1 outfile=sf03_${gateid}_${wellid}_${drainid}_Q_gate.dat
+measure metal.ch contact=2 outfile=sf03_${gateid}_${wellid}_${drainid}_Q_well.dat
+measure metal.ch contact=3 outfile=sf03_${gateid}_${wellid}_${drainid}_Q_drain.dat
+measure metal.ch contact=4 outfile=sf03_${gateid}_${wellid}_${drainid}_Q_source.dat
+measure metal.ch contact=5 outfile=sf03_${gateid}_${wellid}_${drainid}_Q_bulk.dat
+l.end
+l.end
+l.end
+
+quit

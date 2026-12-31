@@ -1,0 +1,147 @@
+simulator lang=spectre
+// Generated from the project gates and the synchronous top.
+subckt COMPARATOR4bit (a0 a1 a2 a3 b0 b1 b2 b3 gt eq lt vdd gnd bulk)
+  Xinv_b0 (b0 nb0 vdd gnd bulk) NOT_GATE
+  Xinv_b1 (b1 nb1 vdd gnd bulk) NOT_GATE
+  Xinv_b2 (b2 nb2 vdd gnd bulk) NOT_GATE
+  Xinv_b3 (b3 nb3 vdd gnd bulk) NOT_GATE
+  Xinv_a0 (a0 na0 vdd gnd bulk) NOT_GATE
+  Xinv_a1 (a1 na1 vdd gnd bulk) NOT_GATE
+  Xinv_a2 (a2 na2 vdd gnd bulk) NOT_GATE
+  Xinv_a3 (a3 na3 vdd gnd bulk) NOT_GATE
+  Xxg0 (a0 b0 x0 vdd gnd bulk) XOR_GATE
+  Xxg1 (a1 b1 x1 vdd gnd bulk) XOR_GATE
+  Xxg2 (a2 b2 x2 vdd gnd bulk) XOR_GATE
+  Xxg3 (a3 b3 x3 vdd gnd bulk) XOR_GATE
+  Xnx0 (x0 e0 vdd gnd bulk) NOT_GATE
+  Xnx1 (x1 e1 vdd gnd bulk) NOT_GATE
+  Xnx2 (x2 e2 vdd gnd bulk) NOT_GATE
+  Xnx3 (x3 e3 vdd gnd bulk) NOT_GATE
+  Xg_e32 (e3 e2 n_e32 vdd gnd bulk) NAND_GATE
+  Xi_e32 (n_e32 e32 vdd gnd bulk) NOT_GATE
+  Xg_e321 (e32 e1 n_e321 vdd gnd bulk) NAND_GATE
+  Xi_e321 (n_e321 e321 vdd gnd bulk) NOT_GATE
+  Xg_e10_n (e1 e0 n_e10 vdd gnd bulk) NAND_GATE
+  Xg_e10 (n_e10 e10 vdd gnd bulk) NOT_GATE
+  Xg_eq_and (e32 e10 n_eq_and vdd gnd bulk) NAND_GATE
+  Xg_eq_out (n_eq_and eq vdd gnd bulk) NOT_GATE
+  Xg_t3_n (a3 nb3 n_t3 vdd gnd bulk) NAND_GATE
+  Xg_t3 (n_t3 t3 vdd gnd bulk) NOT_GATE
+  Xg_e3a2_n (e3 a2 n_e3a2 vdd gnd bulk) NAND_GATE
+  Xg_e3a2 (n_e3a2 e3a2 vdd gnd bulk) NOT_GATE
+  Xg_t2_n (e3a2 nb2 n_t2 vdd gnd bulk) NAND_GATE
+  Xg_t2 (n_t2 t2 vdd gnd bulk) NOT_GATE
+  Xg_e32a1_n (e32 a1 n_e32a1 vdd gnd bulk) NAND_GATE
+  Xg_e32a1 (n_e32a1 e32a1 vdd gnd bulk) NOT_GATE
+  Xg_t1_n (e32a1 nb1 n_t1 vdd gnd bulk) NAND_GATE
+  Xg_t1 (n_t1 t1 vdd gnd bulk) NOT_GATE
+  Xg_e321a0_n (e321 a0 n_e321a0 vdd gnd bulk) NAND_GATE
+  Xg_e321a0 (n_e321a0 e321a0 vdd gnd bulk) NOT_GATE
+  Xg_t0_n (e321a0 nb0 n_t0 vdd gnd bulk) NAND_GATE
+  Xg_t0 (n_t0 t0 vdd gnd bulk) NOT_GATE
+  Xg_or_gt_a (t3 t2 n_or_gt_a vdd gnd bulk) NOR_GATE
+  Xi_or_gt_a (n_or_gt_a or_gt_a vdd gnd bulk) NOT_GATE
+  Xg_or_gt_b (t1 t0 n_or_gt_b vdd gnd bulk) NOR_GATE
+  Xi_or_gt_b (n_or_gt_b or_gt_b vdd gnd bulk) NOT_GATE
+  Xg_gt_nor (or_gt_a or_gt_b n_gt vdd gnd bulk) NOR_GATE
+  Xi_gt (n_gt gt vdd gnd bulk) NOT_GATE
+  Xg_l3_n (na3 b3 n_l3 vdd gnd bulk) NAND_GATE
+  Xg_l3 (n_l3 l3 vdd gnd bulk) NOT_GATE
+  Xg_e3na2_n (e3 na2 n_e3na2 vdd gnd bulk) NAND_GATE
+  Xg_e3na2 (n_e3na2 e3na2 vdd gnd bulk) NOT_GATE
+  Xg_l2_n (e3na2 b2 n_l2 vdd gnd bulk) NAND_GATE
+  Xg_l2 (n_l2 l2 vdd gnd bulk) NOT_GATE
+  Xg_e32na1_n (e32 na1 n_e32na1 vdd gnd bulk) NAND_GATE
+  Xg_e32na1 (n_e32na1 e32na1 vdd gnd bulk) NOT_GATE
+  Xg_l1_n (e32na1 b1 n_l1 vdd gnd bulk) NAND_GATE
+  Xg_l1 (n_l1 l1 vdd gnd bulk) NOT_GATE
+  Xg_e321na0_n (e321 na0 n_e321na0 vdd gnd bulk) NAND_GATE
+  Xg_e321na0 (n_e321na0 e321na0 vdd gnd bulk) NOT_GATE
+  Xg_l0_n (e321na0 b0 n_l0 vdd gnd bulk) NAND_GATE
+  Xg_l0 (n_l0 l0 vdd gnd bulk) NOT_GATE
+  Xg_or_lt_a (l3 l2 n_or_lt_a vdd gnd bulk) NOR_GATE
+  Xi_or_lt_a (n_or_lt_a or_lt_a vdd gnd bulk) NOT_GATE
+  Xg_or_lt_b (l1 l0 n_or_lt_b vdd gnd bulk) NOR_GATE
+  Xi_or_lt_b (n_or_lt_b or_lt_b vdd gnd bulk) NOT_GATE
+  Xg_lt_nor (or_lt_a or_lt_b n_lt vdd gnd bulk) NOR_GATE
+  Xi_lt (n_lt lt vdd gnd bulk) NOT_GATE
+ends COMPARATOR4bit
+subckt RIPPLE_ADDER4 (a0 a1 a2 a3 b0 b1 b2 b3 cin s0 s1 s2 s3 cout vdd gnd bulk)
+  Xfa0 (a0 b0 cin s0 c1 vdd gnd bulk) FULL_ADDER
+  Xfa1 (a1 b1 c1 s1 c2 vdd gnd bulk) FULL_ADDER
+  Xfa2 (a2 b2 c2 s2 c3 vdd gnd bulk) FULL_ADDER
+  Xfa3 (a3 b3 c3 s3 cout vdd gnd bulk) FULL_ADDER
+ends RIPPLE_ADDER4
+subckt DFF (d clk q qb vdd gnd bulk)
+  Xinv_d (d d_b vdd gnd bulk) NOT_GATE
+  Xinv_clk (clk clk_b vdd gnd bulk) NOT_GATE
+  Xn_s1 (d clk_b s1 vdd gnd bulk) NAND_GATE
+  Xn_r1 (d_b clk_b r1 vdd gnd bulk) NAND_GATE
+  Xn_mq (s1 m_qb m_q vdd gnd bulk) NAND_GATE
+  Xn_mqb (r1 m_q m_qb vdd gnd bulk) NAND_GATE
+  Xn_s2 (m_q clk s2 vdd gnd bulk) NAND_GATE
+  Xn_r2 (m_qb clk r2 vdd gnd bulk) NAND_GATE
+  Xn_q (s2 qb q vdd gnd bulk) NAND_GATE
+  Xn_qb (r2 q qb vdd gnd bulk) NAND_GATE
+ends DFF
+subckt FULL_ADDER (in1 in2 cin sum cout vdd gnd bulk)
+  Xha1 (in1 in2 sum1 carry1 vdd gnd bulk) HALF_ADDER
+  Xha2 (sum1 cin sum carry2 vdd gnd bulk) HALF_ADDER
+  Xnor1 (carry1 carry2 nor_out vdd gnd bulk) NOR_GATE
+  Xnot1 (nor_out cout vdd gnd bulk) NOT_GATE
+ends FULL_ADDER
+subckt HALF_ADDER (in1 in2 sum carry vdd gnd bulk)
+  Xxor1 (in1 in2 sum vdd gnd bulk) XOR_GATE
+  Xnand1 (in1 in2 nand_out vdd gnd bulk) NAND_GATE
+  Xnot1 (nand_out carry vdd gnd bulk) NOT_GATE
+ends HALF_ADDER
+subckt NAND_GATE (in1 in2 out vdd gnd bulk)
+  Xsfed1 (vdd gnd in1 out bulk) SFED_ADE
+  Xsfed2 (vdd gnd in2 out bulk) SFED_ADE
+  Xsfed3 (out in1 vdd node1 bulk) SFED_ADE
+  Xsfed4 (node1 in2 vdd gnd bulk) SFED_ADE
+ends NAND_GATE
+subckt NOR_GATE (in1 in2 out vdd gnd bulk)
+  Xsfed1 (vdd gnd in1 node1 bulk) SFED_ADE
+  Xsfed2 (node1 gnd in2 out bulk) SFED_ADE
+  Xsfed3 (out in2 vdd gnd bulk) SFED_ADE
+  Xsfed4 (out in1 vdd gnd bulk) SFED_ADE
+ends NOR_GATE
+subckt NOT_GATE (in out vdd gnd bulk)
+  Xsfed1 (vdd gnd in out bulk) SFED_ADE
+  Xsfed2 (out in vdd gnd bulk) SFED_ADE
+ends NOT_GATE
+subckt XOR_GATE (in1 in2 out vdd gnd bulk)
+  Xnand1 (in1 in2 n1 vdd gnd bulk) NAND_GATE
+  Xnand2 (in1 n1 n2 vdd gnd bulk) NAND_GATE
+  Xnand3 (in2 n1 n3 vdd gnd bulk) NAND_GATE
+  Xnand4 (n2 n3 out vdd gnd bulk) NAND_GATE
+ends XOR_GATE
+subckt IF_NEURON4bit_SYNC_RST (clk spike_in rst t0 t1 t2 t3 q0 q1 q2 q3 spike_out vdd gnd bulk)
+  Xu_add4 (state0 state1 state2 state3 gnd gnd gnd gnd spike_in s0 s1 s2 s3 cout_unused vdd gnd bulk) RIPPLE_ADDER4
+  Xu_cmp4 (s0 s1 s2 s3 t0 t1 t2 t3 gt eq lt vdd gnd bulk) COMPARATOR4bit
+  Xu_ge_nor (gt eq ge_n vdd gnd bulk) NOR_GATE
+  Xu_ge (ge_n ge vdd gnd bulk) NOT_GATE
+  Xu_fire_d (ge_n rst fire_d vdd gnd bulk) NOR_GATE
+  Xu_keep_sum (ge rst keep_sum vdd gnd bulk) NOR_GATE
+  Xu_mask0 (s0 keep_sum z0 vdd gnd bulk) NAND_GATE
+  Xu_mask1 (s1 keep_sum z1 vdd gnd bulk) NAND_GATE
+  Xu_mask2 (s2 keep_sum z2 vdd gnd bulk) NAND_GATE
+  Xu_mask3 (s3 keep_sum z3 vdd gnd bulk) NAND_GATE
+  Xu_d0 (z0 d0 vdd gnd bulk) NOT_GATE
+  Xu_d1 (z1 d1 vdd gnd bulk) NOT_GATE
+  Xu_d2 (z2 d2 vdd gnd bulk) NOT_GATE
+  Xu_d3 (z3 d3 vdd gnd bulk) NOT_GATE
+  Xff0 (d0 clk state0 qb0 vdd gnd bulk) DFF
+  Xff1 (d1 clk state1 qb1 vdd gnd bulk) DFF
+  Xff2 (d2 clk state2 qb2 vdd gnd bulk) DFF
+  Xff3 (d3 clk state3 qb3 vdd gnd bulk) DFF
+  Xu_spikeff (fire_d clk fire_q fire_qb vdd gnd bulk) DFF
+  Xu_q0 (qb0 rst q0 vdd gnd bulk) NOR_GATE
+  Xu_q1 (qb1 rst q1 vdd gnd bulk) NOR_GATE
+  Xu_q2 (qb2 rst q2 vdd gnd bulk) NOR_GATE
+  Xu_q3 (qb3 rst q3 vdd gnd bulk) NOR_GATE
+  Xu_rst_n (rst rst_n vdd gnd bulk) NOT_GATE
+  Xu_spike_n (fire_q rst_n spike_n vdd gnd bulk) NAND_GATE
+  Xu_spike_out (spike_n spike_out vdd gnd bulk) NOT_GATE
+ends IF_NEURON4bit_SYNC_RST

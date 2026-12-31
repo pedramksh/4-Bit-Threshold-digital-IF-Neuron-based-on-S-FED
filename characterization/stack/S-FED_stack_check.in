@@ -1,0 +1,135 @@
+go atlas
+TITLE S-FED fixed device, stack-bias check
+mesh width=1
+# Geometry in micrometres. Original 10 + 5 + 10 nm channel.
+set LDrain=0.03
+set LSource=0.03
+set GateDrain=0.01
+set GateSource=0.01
+set Gap=0.005
+set tox=0.0008
+set tsiUp=0.003
+set tsiDown=0.007
+set tsi=$tsiUp+$tsiDown
+set tBox=0.145
+set DrainStart=0.000
+set tsiMidle=$tsiUp
+set L=$DrainStart+$LDrain+$LSource+$GateDrain+$GateSource+$Gap
+set H=$tsi+$tBox
+set DrainEnd=$DrainStart+$LDrain
+set SourceStart=$DrainStart+$LDrain+$GateDrain+$GateSource+$Gap
+set SourceEnd=$L
+set GateDrainEnd=$DrainStart+$LDrain+$GateDrain
+set GateSourceStart=$GateDrainEnd+$Gap
+set MeshSpacingHD=0.001
+set MeshSpacingLD=0.0025
+set MeshSpacingVLD=0.010
+set FormFactor=$GateDrain/$tsi
+set VDD=1.2
+set VDDmid=$VDD/2
+
+# Mesh
+x.mesh loc=$DrainStart       spac=$MeshSpacingLD
+x.mesh loc=$DrainEnd         spac=$MeshSpacingLD
+x.mesh loc=$GateDrainEnd     spac=$MeshSpacingHD
+x.mesh loc=$GateSourceStart  spac=$MeshSpacingHD
+x.mesh loc=$SourceStart      spac=$MeshSpacingLD
+x.mesh loc=$L                spac=$MeshSpacingLD
+y.mesh loc=-$tox             spac=$MeshSpacingHD
+y.mesh loc=0                 spac=$MeshSpacingHD
+y.mesh loc=$tsi              spac=$MeshSpacingHD
+y.mesh loc=$H                spac=$MeshSpacingVLD
+
+# Oxides, split reservoirs and channel
+region      num=1 x.min=$DrainStart x.max=$L y.min=$tsi \
+y.max=$H  oxide
+region      num=2 x.min=$DrainStart x.max=$L y.min=-$tox \
+y.max=0 oxide
+region      num=3 x.min=$DrainStart x.max=$DrainEnd y.min=0 \
+y.max=$tsiMidle silicon
+region      num=4 x.min=$DrainStart  x.max=$DrainEnd  y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=5 x.min=$SourceStart x.max=$L y.min=0 \
+y.max=$tsiMidle  silicon
+region      num=6 x.min=$SourceStart x.max=$L y.min=$tsiMidle \
+y.max=$tsi  silicon
+region      num=7 x.min=$DrainEnd x.max=$SourceStart  y.min=0 \
+y.max=$tsi  silicon
+
+# Contact numbers for MEASURE. gate = gd, well = gs.
+electrode number=1 name=gate x.min=$DrainEnd x.max=$GateDrainEnd y.min=-$tox \
+y.max=-$tox
+electrode number=2 name=well x.min=$GateSourceStart x.max=$SourceStart y.min=-$tox \
+y.max=-$tox
+electrode number=3 name=drain x.min=$DrainStart x.max=$DrainStart y.min=0 \
+y.max=$tsi
+electrode number=4 name=source x.min=$L x.max=$L y.min=0 \
+y.max=$tsi
+electrode number=5 name=bulk x.min=$DrainStart x.max=$L y.min=$H \
+y.max=$H
+
+# Original doping, work functions and transport physics
+doping       uniform conc=1e21 p.type  reg=3
+doping       uniform conc=1e21 n.type  reg=4
+doping       uniform conc=1e21 n.type  reg=5
+doping       uniform conc=1e21 p.type  reg=6
+doping       uniform conc=1e0 p.type   reg=7
+contact      name=gate workfun=4.7
+contact      name=well workfun=4.7
+models conmob srh auger fermidirac auggen consrh bgn fldmob print temperature=300
+method newton carriers=2 trap itlimit=80 dt.max=1e-12
+output charge con.band val.band e.field e.mobility qfn qfp
+
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.2
+solve vdrain=0.05 name=drain vstep=0.05 vfinal=1.2
+log outf=stack_lower_high.log
+solve vdrain=1.2 name=drain vstep=0.025 vfinal=1.55 ac freq=1e6 direct
+log off
+
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.2
+log outf=stack_lower_low.log
+solve vdrain=0 name=drain vstep=-0.025 vfinal=-0.35 ac freq=1e6 direct
+log off
+
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.2
+solve vwell=0.05 name=well vstep=0.05 vfinal=1.2
+solve vdrain=0.05 name=drain vstep=0.05 vfinal=1.2
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.2
+log outf=stack_upper_high.log
+solve vsource=1.2 name=source vstep=0.025 vfinal=1.55 ac freq=1e6 direct
+log off
+
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.2
+solve vdrain=0.05 name=drain vstep=0.05 vfinal=1.2
+log outf=stack_upper_low.log
+solve vsource=0 name=source vstep=-0.025 vfinal=-0.35 ac freq=1e6 direct
+log off
+
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.2
+solve vwell=0.05 name=well vstep=0.05 vfinal=0.6
+solve vdrain=0.05 name=drain vstep=0.05 vfinal=1.2
+solve vsource=0.05 name=source vstep=0.05 vfinal=1.2
+log outf=stack_upper_mid.log
+solve vsource=1.2 name=source vstep=0.025 vfinal=1.55 ac freq=1e6 direct
+log off
+
+solve init
+solve vbulk=0.1 name=bulk vstep=0.1 vfinal=0.6
+solve vgate=0.05 name=gate vstep=0.05 vfinal=1.2
+solve vwell=0.05 name=well vstep=0.05 vfinal=1.05
+solve vdrain=0.05 name=drain vstep=0.05 vfinal=0.9
+log outf=stack_saturation.log
+solve vdrain=0.9 name=drain vstep=0.01 vfinal=1.2 ac freq=1e6 direct
+log off
+
+quit

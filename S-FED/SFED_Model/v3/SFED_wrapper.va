@@ -1,0 +1,10 @@
+// Use this as the Verilog-A view of the existing SFED cell.
+// The Spectre model SFED_ADE is provided by SFED_25nm.scs.
+`include "disciplines.vams"
+
+module SFED(d, gs, gd, s, b);
+    inout d, gs, gd, s, b;
+    electrical d, gs, gd, s, b;
+
+    SFED_ADE Xcore (d, gs, gd, s, b);
+endmodule

@@ -1,0 +1,4796 @@
+// Fixed S-FED, two independent gates and an insulated back electrode.
+// Charge revision 3 with revision 2 DC. Load SFED_25nm.scs in Spectre for the 300 K coefficients.
+`include "disciplines.vams"
+(* compact_module *)
+(* instance_parameter_list = '{sfed_mult} *)
+module sfed_core(d, gs, gd, s, b);
+    inout d, gs, gd, s, b;
+    electrical d, gs, gd, s, b;
+
+    // Unit multiplicity. The fitted coefficients belong to the model card.
+    parameter real sfed_mult = 1.0;
+    parameter real ia_00_b = 0.0;
+    parameter real ia_00_w00 = 0.0;
+    parameter real ia_00_w01 = 0.0;
+    parameter real ia_00_w02 = 0.0;
+    parameter real ia_00_w03 = 0.0;
+    parameter real ia_01_b = 0.0;
+    parameter real ia_01_w00 = 0.0;
+    parameter real ia_01_w01 = 0.0;
+    parameter real ia_01_w02 = 0.0;
+    parameter real ia_01_w03 = 0.0;
+    parameter real ia_02_b = 0.0;
+    parameter real ia_02_w00 = 0.0;
+    parameter real ia_02_w01 = 0.0;
+    parameter real ia_02_w02 = 0.0;
+    parameter real ia_02_w03 = 0.0;
+    parameter real ia_03_b = 0.0;
+    parameter real ia_03_w00 = 0.0;
+    parameter real ia_03_w01 = 0.0;
+    parameter real ia_03_w02 = 0.0;
+    parameter real ia_03_w03 = 0.0;
+    parameter real ia_04_b = 0.0;
+    parameter real ia_04_w00 = 0.0;
+    parameter real ia_04_w01 = 0.0;
+    parameter real ia_04_w02 = 0.0;
+    parameter real ia_04_w03 = 0.0;
+    parameter real ia_05_b = 0.0;
+    parameter real ia_05_w00 = 0.0;
+    parameter real ia_05_w01 = 0.0;
+    parameter real ia_05_w02 = 0.0;
+    parameter real ia_05_w03 = 0.0;
+    parameter real ia_06_b = 0.0;
+    parameter real ia_06_w00 = 0.0;
+    parameter real ia_06_w01 = 0.0;
+    parameter real ia_06_w02 = 0.0;
+    parameter real ia_06_w03 = 0.0;
+    parameter real ia_07_b = 0.0;
+    parameter real ia_07_w00 = 0.0;
+    parameter real ia_07_w01 = 0.0;
+    parameter real ia_07_w02 = 0.0;
+    parameter real ia_07_w03 = 0.0;
+    parameter real ia_08_b = 0.0;
+    parameter real ia_08_w00 = 0.0;
+    parameter real ia_08_w01 = 0.0;
+    parameter real ia_08_w02 = 0.0;
+    parameter real ia_08_w03 = 0.0;
+    parameter real ia_09_b = 0.0;
+    parameter real ia_09_w00 = 0.0;
+    parameter real ia_09_w01 = 0.0;
+    parameter real ia_09_w02 = 0.0;
+    parameter real ia_09_w03 = 0.0;
+    parameter real ia_10_b = 0.0;
+    parameter real ia_10_w00 = 0.0;
+    parameter real ia_10_w01 = 0.0;
+    parameter real ia_10_w02 = 0.0;
+    parameter real ia_10_w03 = 0.0;
+    parameter real ia_11_b = 0.0;
+    parameter real ia_11_w00 = 0.0;
+    parameter real ia_11_w01 = 0.0;
+    parameter real ia_11_w02 = 0.0;
+    parameter real ia_11_w03 = 0.0;
+    parameter real ia_12_b = 0.0;
+    parameter real ia_12_w00 = 0.0;
+    parameter real ia_12_w01 = 0.0;
+    parameter real ia_12_w02 = 0.0;
+    parameter real ia_12_w03 = 0.0;
+    parameter real ia_13_b = 0.0;
+    parameter real ia_13_w00 = 0.0;
+    parameter real ia_13_w01 = 0.0;
+    parameter real ia_13_w02 = 0.0;
+    parameter real ia_13_w03 = 0.0;
+    parameter real ia_14_b = 0.0;
+    parameter real ia_14_w00 = 0.0;
+    parameter real ia_14_w01 = 0.0;
+    parameter real ia_14_w02 = 0.0;
+    parameter real ia_14_w03 = 0.0;
+    parameter real ia_15_b = 0.0;
+    parameter real ia_15_w00 = 0.0;
+    parameter real ia_15_w01 = 0.0;
+    parameter real ia_15_w02 = 0.0;
+    parameter real ia_15_w03 = 0.0;
+    parameter real ia_16_b = 0.0;
+    parameter real ia_16_w00 = 0.0;
+    parameter real ia_16_w01 = 0.0;
+    parameter real ia_16_w02 = 0.0;
+    parameter real ia_16_w03 = 0.0;
+    parameter real ia_17_b = 0.0;
+    parameter real ia_17_w00 = 0.0;
+    parameter real ia_17_w01 = 0.0;
+    parameter real ia_17_w02 = 0.0;
+    parameter real ia_17_w03 = 0.0;
+    parameter real ia_18_b = 0.0;
+    parameter real ia_18_w00 = 0.0;
+    parameter real ia_18_w01 = 0.0;
+    parameter real ia_18_w02 = 0.0;
+    parameter real ia_18_w03 = 0.0;
+    parameter real ia_19_b = 0.0;
+    parameter real ia_19_w00 = 0.0;
+    parameter real ia_19_w01 = 0.0;
+    parameter real ia_19_w02 = 0.0;
+    parameter real ia_19_w03 = 0.0;
+    parameter real ia_20_b = 0.0;
+    parameter real ia_20_w00 = 0.0;
+    parameter real ia_20_w01 = 0.0;
+    parameter real ia_20_w02 = 0.0;
+    parameter real ia_20_w03 = 0.0;
+    parameter real ia_21_b = 0.0;
+    parameter real ia_21_w00 = 0.0;
+    parameter real ia_21_w01 = 0.0;
+    parameter real ia_21_w02 = 0.0;
+    parameter real ia_21_w03 = 0.0;
+    parameter real ia_22_b = 0.0;
+    parameter real ia_22_w00 = 0.0;
+    parameter real ia_22_w01 = 0.0;
+    parameter real ia_22_w02 = 0.0;
+    parameter real ia_22_w03 = 0.0;
+    parameter real ia_23_b = 0.0;
+    parameter real ia_23_w00 = 0.0;
+    parameter real ia_23_w01 = 0.0;
+    parameter real ia_23_w02 = 0.0;
+    parameter real ia_23_w03 = 0.0;
+    parameter real ia_24_b = 0.0;
+    parameter real ia_24_w00 = 0.0;
+    parameter real ia_24_w01 = 0.0;
+    parameter real ia_24_w02 = 0.0;
+    parameter real ia_24_w03 = 0.0;
+    parameter real ia_25_b = 0.0;
+    parameter real ia_25_w00 = 0.0;
+    parameter real ia_25_w01 = 0.0;
+    parameter real ia_25_w02 = 0.0;
+    parameter real ia_25_w03 = 0.0;
+    parameter real ia_26_b = 0.0;
+    parameter real ia_26_w00 = 0.0;
+    parameter real ia_26_w01 = 0.0;
+    parameter real ia_26_w02 = 0.0;
+    parameter real ia_26_w03 = 0.0;
+    parameter real ia_27_b = 0.0;
+    parameter real ia_27_w00 = 0.0;
+    parameter real ia_27_w01 = 0.0;
+    parameter real ia_27_w02 = 0.0;
+    parameter real ia_27_w03 = 0.0;
+    parameter real ib_00_b = 0.0;
+    parameter real ib_00_w00 = 0.0;
+    parameter real ib_00_w01 = 0.0;
+    parameter real ib_00_w02 = 0.0;
+    parameter real ib_00_w03 = 0.0;
+    parameter real ib_00_w04 = 0.0;
+    parameter real ib_00_w05 = 0.0;
+    parameter real ib_00_w06 = 0.0;
+    parameter real ib_00_w07 = 0.0;
+    parameter real ib_00_w08 = 0.0;
+    parameter real ib_00_w09 = 0.0;
+    parameter real ib_00_w10 = 0.0;
+    parameter real ib_00_w11 = 0.0;
+    parameter real ib_00_w12 = 0.0;
+    parameter real ib_00_w13 = 0.0;
+    parameter real ib_00_w14 = 0.0;
+    parameter real ib_00_w15 = 0.0;
+    parameter real ib_00_w16 = 0.0;
+    parameter real ib_00_w17 = 0.0;
+    parameter real ib_00_w18 = 0.0;
+    parameter real ib_00_w19 = 0.0;
+    parameter real ib_00_w20 = 0.0;
+    parameter real ib_00_w21 = 0.0;
+    parameter real ib_00_w22 = 0.0;
+    parameter real ib_00_w23 = 0.0;
+    parameter real ib_00_w24 = 0.0;
+    parameter real ib_00_w25 = 0.0;
+    parameter real ib_00_w26 = 0.0;
+    parameter real ib_00_w27 = 0.0;
+    parameter real ib_01_b = 0.0;
+    parameter real ib_01_w00 = 0.0;
+    parameter real ib_01_w01 = 0.0;
+    parameter real ib_01_w02 = 0.0;
+    parameter real ib_01_w03 = 0.0;
+    parameter real ib_01_w04 = 0.0;
+    parameter real ib_01_w05 = 0.0;
+    parameter real ib_01_w06 = 0.0;
+    parameter real ib_01_w07 = 0.0;
+    parameter real ib_01_w08 = 0.0;
+    parameter real ib_01_w09 = 0.0;
+    parameter real ib_01_w10 = 0.0;
+    parameter real ib_01_w11 = 0.0;
+    parameter real ib_01_w12 = 0.0;
+    parameter real ib_01_w13 = 0.0;
+    parameter real ib_01_w14 = 0.0;
+    parameter real ib_01_w15 = 0.0;
+    parameter real ib_01_w16 = 0.0;
+    parameter real ib_01_w17 = 0.0;
+    parameter real ib_01_w18 = 0.0;
+    parameter real ib_01_w19 = 0.0;
+    parameter real ib_01_w20 = 0.0;
+    parameter real ib_01_w21 = 0.0;
+    parameter real ib_01_w22 = 0.0;
+    parameter real ib_01_w23 = 0.0;
+    parameter real ib_01_w24 = 0.0;
+    parameter real ib_01_w25 = 0.0;
+    parameter real ib_01_w26 = 0.0;
+    parameter real ib_01_w27 = 0.0;
+    parameter real ib_02_b = 0.0;
+    parameter real ib_02_w00 = 0.0;
+    parameter real ib_02_w01 = 0.0;
+    parameter real ib_02_w02 = 0.0;
+    parameter real ib_02_w03 = 0.0;
+    parameter real ib_02_w04 = 0.0;
+    parameter real ib_02_w05 = 0.0;
+    parameter real ib_02_w06 = 0.0;
+    parameter real ib_02_w07 = 0.0;
+    parameter real ib_02_w08 = 0.0;
+    parameter real ib_02_w09 = 0.0;
+    parameter real ib_02_w10 = 0.0;
+    parameter real ib_02_w11 = 0.0;
+    parameter real ib_02_w12 = 0.0;
+    parameter real ib_02_w13 = 0.0;
+    parameter real ib_02_w14 = 0.0;
+    parameter real ib_02_w15 = 0.0;
+    parameter real ib_02_w16 = 0.0;
+    parameter real ib_02_w17 = 0.0;
+    parameter real ib_02_w18 = 0.0;
+    parameter real ib_02_w19 = 0.0;
+    parameter real ib_02_w20 = 0.0;
+    parameter real ib_02_w21 = 0.0;
+    parameter real ib_02_w22 = 0.0;
+    parameter real ib_02_w23 = 0.0;
+    parameter real ib_02_w24 = 0.0;
+    parameter real ib_02_w25 = 0.0;
+    parameter real ib_02_w26 = 0.0;
+    parameter real ib_02_w27 = 0.0;
+    parameter real ib_03_b = 0.0;
+    parameter real ib_03_w00 = 0.0;
+    parameter real ib_03_w01 = 0.0;
+    parameter real ib_03_w02 = 0.0;
+    parameter real ib_03_w03 = 0.0;
+    parameter real ib_03_w04 = 0.0;
+    parameter real ib_03_w05 = 0.0;
+    parameter real ib_03_w06 = 0.0;
+    parameter real ib_03_w07 = 0.0;
+    parameter real ib_03_w08 = 0.0;
+    parameter real ib_03_w09 = 0.0;
+    parameter real ib_03_w10 = 0.0;
+    parameter real ib_03_w11 = 0.0;
+    parameter real ib_03_w12 = 0.0;
+    parameter real ib_03_w13 = 0.0;
+    parameter real ib_03_w14 = 0.0;
+    parameter real ib_03_w15 = 0.0;
+    parameter real ib_03_w16 = 0.0;
+    parameter real ib_03_w17 = 0.0;
+    parameter real ib_03_w18 = 0.0;
+    parameter real ib_03_w19 = 0.0;
+    parameter real ib_03_w20 = 0.0;
+    parameter real ib_03_w21 = 0.0;
+    parameter real ib_03_w22 = 0.0;
+    parameter real ib_03_w23 = 0.0;
+    parameter real ib_03_w24 = 0.0;
+    parameter real ib_03_w25 = 0.0;
+    parameter real ib_03_w26 = 0.0;
+    parameter real ib_03_w27 = 0.0;
+    parameter real ib_04_b = 0.0;
+    parameter real ib_04_w00 = 0.0;
+    parameter real ib_04_w01 = 0.0;
+    parameter real ib_04_w02 = 0.0;
+    parameter real ib_04_w03 = 0.0;
+    parameter real ib_04_w04 = 0.0;
+    parameter real ib_04_w05 = 0.0;
+    parameter real ib_04_w06 = 0.0;
+    parameter real ib_04_w07 = 0.0;
+    parameter real ib_04_w08 = 0.0;
+    parameter real ib_04_w09 = 0.0;
+    parameter real ib_04_w10 = 0.0;
+    parameter real ib_04_w11 = 0.0;
+    parameter real ib_04_w12 = 0.0;
+    parameter real ib_04_w13 = 0.0;
+    parameter real ib_04_w14 = 0.0;
+    parameter real ib_04_w15 = 0.0;
+    parameter real ib_04_w16 = 0.0;
+    parameter real ib_04_w17 = 0.0;
+    parameter real ib_04_w18 = 0.0;
+    parameter real ib_04_w19 = 0.0;
+    parameter real ib_04_w20 = 0.0;
+    parameter real ib_04_w21 = 0.0;
+    parameter real ib_04_w22 = 0.0;
+    parameter real ib_04_w23 = 0.0;
+    parameter real ib_04_w24 = 0.0;
+    parameter real ib_04_w25 = 0.0;
+    parameter real ib_04_w26 = 0.0;
+    parameter real ib_04_w27 = 0.0;
+    parameter real ib_05_b = 0.0;
+    parameter real ib_05_w00 = 0.0;
+    parameter real ib_05_w01 = 0.0;
+    parameter real ib_05_w02 = 0.0;
+    parameter real ib_05_w03 = 0.0;
+    parameter real ib_05_w04 = 0.0;
+    parameter real ib_05_w05 = 0.0;
+    parameter real ib_05_w06 = 0.0;
+    parameter real ib_05_w07 = 0.0;
+    parameter real ib_05_w08 = 0.0;
+    parameter real ib_05_w09 = 0.0;
+    parameter real ib_05_w10 = 0.0;
+    parameter real ib_05_w11 = 0.0;
+    parameter real ib_05_w12 = 0.0;
+    parameter real ib_05_w13 = 0.0;
+    parameter real ib_05_w14 = 0.0;
+    parameter real ib_05_w15 = 0.0;
+    parameter real ib_05_w16 = 0.0;
+    parameter real ib_05_w17 = 0.0;
+    parameter real ib_05_w18 = 0.0;
+    parameter real ib_05_w19 = 0.0;
+    parameter real ib_05_w20 = 0.0;
+    parameter real ib_05_w21 = 0.0;
+    parameter real ib_05_w22 = 0.0;
+    parameter real ib_05_w23 = 0.0;
+    parameter real ib_05_w24 = 0.0;
+    parameter real ib_05_w25 = 0.0;
+    parameter real ib_05_w26 = 0.0;
+    parameter real ib_05_w27 = 0.0;
+    parameter real ib_06_b = 0.0;
+    parameter real ib_06_w00 = 0.0;
+    parameter real ib_06_w01 = 0.0;
+    parameter real ib_06_w02 = 0.0;
+    parameter real ib_06_w03 = 0.0;
+    parameter real ib_06_w04 = 0.0;
+    parameter real ib_06_w05 = 0.0;
+    parameter real ib_06_w06 = 0.0;
+    parameter real ib_06_w07 = 0.0;
+    parameter real ib_06_w08 = 0.0;
+    parameter real ib_06_w09 = 0.0;
+    parameter real ib_06_w10 = 0.0;
+    parameter real ib_06_w11 = 0.0;
+    parameter real ib_06_w12 = 0.0;
+    parameter real ib_06_w13 = 0.0;
+    parameter real ib_06_w14 = 0.0;
+    parameter real ib_06_w15 = 0.0;
+    parameter real ib_06_w16 = 0.0;
+    parameter real ib_06_w17 = 0.0;
+    parameter real ib_06_w18 = 0.0;
+    parameter real ib_06_w19 = 0.0;
+    parameter real ib_06_w20 = 0.0;
+    parameter real ib_06_w21 = 0.0;
+    parameter real ib_06_w22 = 0.0;
+    parameter real ib_06_w23 = 0.0;
+    parameter real ib_06_w24 = 0.0;
+    parameter real ib_06_w25 = 0.0;
+    parameter real ib_06_w26 = 0.0;
+    parameter real ib_06_w27 = 0.0;
+    parameter real ib_07_b = 0.0;
+    parameter real ib_07_w00 = 0.0;
+    parameter real ib_07_w01 = 0.0;
+    parameter real ib_07_w02 = 0.0;
+    parameter real ib_07_w03 = 0.0;
+    parameter real ib_07_w04 = 0.0;
+    parameter real ib_07_w05 = 0.0;
+    parameter real ib_07_w06 = 0.0;
+    parameter real ib_07_w07 = 0.0;
+    parameter real ib_07_w08 = 0.0;
+    parameter real ib_07_w09 = 0.0;
+    parameter real ib_07_w10 = 0.0;
+    parameter real ib_07_w11 = 0.0;
+    parameter real ib_07_w12 = 0.0;
+    parameter real ib_07_w13 = 0.0;
+    parameter real ib_07_w14 = 0.0;
+    parameter real ib_07_w15 = 0.0;
+    parameter real ib_07_w16 = 0.0;
+    parameter real ib_07_w17 = 0.0;
+    parameter real ib_07_w18 = 0.0;
+    parameter real ib_07_w19 = 0.0;
+    parameter real ib_07_w20 = 0.0;
+    parameter real ib_07_w21 = 0.0;
+    parameter real ib_07_w22 = 0.0;
+    parameter real ib_07_w23 = 0.0;
+    parameter real ib_07_w24 = 0.0;
+    parameter real ib_07_w25 = 0.0;
+    parameter real ib_07_w26 = 0.0;
+    parameter real ib_07_w27 = 0.0;
+    parameter real ib_08_b = 0.0;
+    parameter real ib_08_w00 = 0.0;
+    parameter real ib_08_w01 = 0.0;
+    parameter real ib_08_w02 = 0.0;
+    parameter real ib_08_w03 = 0.0;
+    parameter real ib_08_w04 = 0.0;
+    parameter real ib_08_w05 = 0.0;
+    parameter real ib_08_w06 = 0.0;
+    parameter real ib_08_w07 = 0.0;
+    parameter real ib_08_w08 = 0.0;
+    parameter real ib_08_w09 = 0.0;
+    parameter real ib_08_w10 = 0.0;
+    parameter real ib_08_w11 = 0.0;
+    parameter real ib_08_w12 = 0.0;
+    parameter real ib_08_w13 = 0.0;
+    parameter real ib_08_w14 = 0.0;
+    parameter real ib_08_w15 = 0.0;
+    parameter real ib_08_w16 = 0.0;
+    parameter real ib_08_w17 = 0.0;
+    parameter real ib_08_w18 = 0.0;
+    parameter real ib_08_w19 = 0.0;
+    parameter real ib_08_w20 = 0.0;
+    parameter real ib_08_w21 = 0.0;
+    parameter real ib_08_w22 = 0.0;
+    parameter real ib_08_w23 = 0.0;
+    parameter real ib_08_w24 = 0.0;
+    parameter real ib_08_w25 = 0.0;
+    parameter real ib_08_w26 = 0.0;
+    parameter real ib_08_w27 = 0.0;
+    parameter real ib_09_b = 0.0;
+    parameter real ib_09_w00 = 0.0;
+    parameter real ib_09_w01 = 0.0;
+    parameter real ib_09_w02 = 0.0;
+    parameter real ib_09_w03 = 0.0;
+    parameter real ib_09_w04 = 0.0;
+    parameter real ib_09_w05 = 0.0;
+    parameter real ib_09_w06 = 0.0;
+    parameter real ib_09_w07 = 0.0;
+    parameter real ib_09_w08 = 0.0;
+    parameter real ib_09_w09 = 0.0;
+    parameter real ib_09_w10 = 0.0;
+    parameter real ib_09_w11 = 0.0;
+    parameter real ib_09_w12 = 0.0;
+    parameter real ib_09_w13 = 0.0;
+    parameter real ib_09_w14 = 0.0;
+    parameter real ib_09_w15 = 0.0;
+    parameter real ib_09_w16 = 0.0;
+    parameter real ib_09_w17 = 0.0;
+    parameter real ib_09_w18 = 0.0;
+    parameter real ib_09_w19 = 0.0;
+    parameter real ib_09_w20 = 0.0;
+    parameter real ib_09_w21 = 0.0;
+    parameter real ib_09_w22 = 0.0;
+    parameter real ib_09_w23 = 0.0;
+    parameter real ib_09_w24 = 0.0;
+    parameter real ib_09_w25 = 0.0;
+    parameter real ib_09_w26 = 0.0;
+    parameter real ib_09_w27 = 0.0;
+    parameter real ib_10_b = 0.0;
+    parameter real ib_10_w00 = 0.0;
+    parameter real ib_10_w01 = 0.0;
+    parameter real ib_10_w02 = 0.0;
+    parameter real ib_10_w03 = 0.0;
+    parameter real ib_10_w04 = 0.0;
+    parameter real ib_10_w05 = 0.0;
+    parameter real ib_10_w06 = 0.0;
+    parameter real ib_10_w07 = 0.0;
+    parameter real ib_10_w08 = 0.0;
+    parameter real ib_10_w09 = 0.0;
+    parameter real ib_10_w10 = 0.0;
+    parameter real ib_10_w11 = 0.0;
+    parameter real ib_10_w12 = 0.0;
+    parameter real ib_10_w13 = 0.0;
+    parameter real ib_10_w14 = 0.0;
+    parameter real ib_10_w15 = 0.0;
+    parameter real ib_10_w16 = 0.0;
+    parameter real ib_10_w17 = 0.0;
+    parameter real ib_10_w18 = 0.0;
+    parameter real ib_10_w19 = 0.0;
+    parameter real ib_10_w20 = 0.0;
+    parameter real ib_10_w21 = 0.0;
+    parameter real ib_10_w22 = 0.0;
+    parameter real ib_10_w23 = 0.0;
+    parameter real ib_10_w24 = 0.0;
+    parameter real ib_10_w25 = 0.0;
+    parameter real ib_10_w26 = 0.0;
+    parameter real ib_10_w27 = 0.0;
+    parameter real ib_11_b = 0.0;
+    parameter real ib_11_w00 = 0.0;
+    parameter real ib_11_w01 = 0.0;
+    parameter real ib_11_w02 = 0.0;
+    parameter real ib_11_w03 = 0.0;
+    parameter real ib_11_w04 = 0.0;
+    parameter real ib_11_w05 = 0.0;
+    parameter real ib_11_w06 = 0.0;
+    parameter real ib_11_w07 = 0.0;
+    parameter real ib_11_w08 = 0.0;
+    parameter real ib_11_w09 = 0.0;
+    parameter real ib_11_w10 = 0.0;
+    parameter real ib_11_w11 = 0.0;
+    parameter real ib_11_w12 = 0.0;
+    parameter real ib_11_w13 = 0.0;
+    parameter real ib_11_w14 = 0.0;
+    parameter real ib_11_w15 = 0.0;
+    parameter real ib_11_w16 = 0.0;
+    parameter real ib_11_w17 = 0.0;
+    parameter real ib_11_w18 = 0.0;
+    parameter real ib_11_w19 = 0.0;
+    parameter real ib_11_w20 = 0.0;
+    parameter real ib_11_w21 = 0.0;
+    parameter real ib_11_w22 = 0.0;
+    parameter real ib_11_w23 = 0.0;
+    parameter real ib_11_w24 = 0.0;
+    parameter real ib_11_w25 = 0.0;
+    parameter real ib_11_w26 = 0.0;
+    parameter real ib_11_w27 = 0.0;
+    parameter real ib_12_b = 0.0;
+    parameter real ib_12_w00 = 0.0;
+    parameter real ib_12_w01 = 0.0;
+    parameter real ib_12_w02 = 0.0;
+    parameter real ib_12_w03 = 0.0;
+    parameter real ib_12_w04 = 0.0;
+    parameter real ib_12_w05 = 0.0;
+    parameter real ib_12_w06 = 0.0;
+    parameter real ib_12_w07 = 0.0;
+    parameter real ib_12_w08 = 0.0;
+    parameter real ib_12_w09 = 0.0;
+    parameter real ib_12_w10 = 0.0;
+    parameter real ib_12_w11 = 0.0;
+    parameter real ib_12_w12 = 0.0;
+    parameter real ib_12_w13 = 0.0;
+    parameter real ib_12_w14 = 0.0;
+    parameter real ib_12_w15 = 0.0;
+    parameter real ib_12_w16 = 0.0;
+    parameter real ib_12_w17 = 0.0;
+    parameter real ib_12_w18 = 0.0;
+    parameter real ib_12_w19 = 0.0;
+    parameter real ib_12_w20 = 0.0;
+    parameter real ib_12_w21 = 0.0;
+    parameter real ib_12_w22 = 0.0;
+    parameter real ib_12_w23 = 0.0;
+    parameter real ib_12_w24 = 0.0;
+    parameter real ib_12_w25 = 0.0;
+    parameter real ib_12_w26 = 0.0;
+    parameter real ib_12_w27 = 0.0;
+    parameter real ib_13_b = 0.0;
+    parameter real ib_13_w00 = 0.0;
+    parameter real ib_13_w01 = 0.0;
+    parameter real ib_13_w02 = 0.0;
+    parameter real ib_13_w03 = 0.0;
+    parameter real ib_13_w04 = 0.0;
+    parameter real ib_13_w05 = 0.0;
+    parameter real ib_13_w06 = 0.0;
+    parameter real ib_13_w07 = 0.0;
+    parameter real ib_13_w08 = 0.0;
+    parameter real ib_13_w09 = 0.0;
+    parameter real ib_13_w10 = 0.0;
+    parameter real ib_13_w11 = 0.0;
+    parameter real ib_13_w12 = 0.0;
+    parameter real ib_13_w13 = 0.0;
+    parameter real ib_13_w14 = 0.0;
+    parameter real ib_13_w15 = 0.0;
+    parameter real ib_13_w16 = 0.0;
+    parameter real ib_13_w17 = 0.0;
+    parameter real ib_13_w18 = 0.0;
+    parameter real ib_13_w19 = 0.0;
+    parameter real ib_13_w20 = 0.0;
+    parameter real ib_13_w21 = 0.0;
+    parameter real ib_13_w22 = 0.0;
+    parameter real ib_13_w23 = 0.0;
+    parameter real ib_13_w24 = 0.0;
+    parameter real ib_13_w25 = 0.0;
+    parameter real ib_13_w26 = 0.0;
+    parameter real ib_13_w27 = 0.0;
+    parameter real ib_14_b = 0.0;
+    parameter real ib_14_w00 = 0.0;
+    parameter real ib_14_w01 = 0.0;
+    parameter real ib_14_w02 = 0.0;
+    parameter real ib_14_w03 = 0.0;
+    parameter real ib_14_w04 = 0.0;
+    parameter real ib_14_w05 = 0.0;
+    parameter real ib_14_w06 = 0.0;
+    parameter real ib_14_w07 = 0.0;
+    parameter real ib_14_w08 = 0.0;
+    parameter real ib_14_w09 = 0.0;
+    parameter real ib_14_w10 = 0.0;
+    parameter real ib_14_w11 = 0.0;
+    parameter real ib_14_w12 = 0.0;
+    parameter real ib_14_w13 = 0.0;
+    parameter real ib_14_w14 = 0.0;
+    parameter real ib_14_w15 = 0.0;
+    parameter real ib_14_w16 = 0.0;
+    parameter real ib_14_w17 = 0.0;
+    parameter real ib_14_w18 = 0.0;
+    parameter real ib_14_w19 = 0.0;
+    parameter real ib_14_w20 = 0.0;
+    parameter real ib_14_w21 = 0.0;
+    parameter real ib_14_w22 = 0.0;
+    parameter real ib_14_w23 = 0.0;
+    parameter real ib_14_w24 = 0.0;
+    parameter real ib_14_w25 = 0.0;
+    parameter real ib_14_w26 = 0.0;
+    parameter real ib_14_w27 = 0.0;
+    parameter real ib_15_b = 0.0;
+    parameter real ib_15_w00 = 0.0;
+    parameter real ib_15_w01 = 0.0;
+    parameter real ib_15_w02 = 0.0;
+    parameter real ib_15_w03 = 0.0;
+    parameter real ib_15_w04 = 0.0;
+    parameter real ib_15_w05 = 0.0;
+    parameter real ib_15_w06 = 0.0;
+    parameter real ib_15_w07 = 0.0;
+    parameter real ib_15_w08 = 0.0;
+    parameter real ib_15_w09 = 0.0;
+    parameter real ib_15_w10 = 0.0;
+    parameter real ib_15_w11 = 0.0;
+    parameter real ib_15_w12 = 0.0;
+    parameter real ib_15_w13 = 0.0;
+    parameter real ib_15_w14 = 0.0;
+    parameter real ib_15_w15 = 0.0;
+    parameter real ib_15_w16 = 0.0;
+    parameter real ib_15_w17 = 0.0;
+    parameter real ib_15_w18 = 0.0;
+    parameter real ib_15_w19 = 0.0;
+    parameter real ib_15_w20 = 0.0;
+    parameter real ib_15_w21 = 0.0;
+    parameter real ib_15_w22 = 0.0;
+    parameter real ib_15_w23 = 0.0;
+    parameter real ib_15_w24 = 0.0;
+    parameter real ib_15_w25 = 0.0;
+    parameter real ib_15_w26 = 0.0;
+    parameter real ib_15_w27 = 0.0;
+    parameter real ib_16_b = 0.0;
+    parameter real ib_16_w00 = 0.0;
+    parameter real ib_16_w01 = 0.0;
+    parameter real ib_16_w02 = 0.0;
+    parameter real ib_16_w03 = 0.0;
+    parameter real ib_16_w04 = 0.0;
+    parameter real ib_16_w05 = 0.0;
+    parameter real ib_16_w06 = 0.0;
+    parameter real ib_16_w07 = 0.0;
+    parameter real ib_16_w08 = 0.0;
+    parameter real ib_16_w09 = 0.0;
+    parameter real ib_16_w10 = 0.0;
+    parameter real ib_16_w11 = 0.0;
+    parameter real ib_16_w12 = 0.0;
+    parameter real ib_16_w13 = 0.0;
+    parameter real ib_16_w14 = 0.0;
+    parameter real ib_16_w15 = 0.0;
+    parameter real ib_16_w16 = 0.0;
+    parameter real ib_16_w17 = 0.0;
+    parameter real ib_16_w18 = 0.0;
+    parameter real ib_16_w19 = 0.0;
+    parameter real ib_16_w20 = 0.0;
+    parameter real ib_16_w21 = 0.0;
+    parameter real ib_16_w22 = 0.0;
+    parameter real ib_16_w23 = 0.0;
+    parameter real ib_16_w24 = 0.0;
+    parameter real ib_16_w25 = 0.0;
+    parameter real ib_16_w26 = 0.0;
+    parameter real ib_16_w27 = 0.0;
+    parameter real ib_17_b = 0.0;
+    parameter real ib_17_w00 = 0.0;
+    parameter real ib_17_w01 = 0.0;
+    parameter real ib_17_w02 = 0.0;
+    parameter real ib_17_w03 = 0.0;
+    parameter real ib_17_w04 = 0.0;
+    parameter real ib_17_w05 = 0.0;
+    parameter real ib_17_w06 = 0.0;
+    parameter real ib_17_w07 = 0.0;
+    parameter real ib_17_w08 = 0.0;
+    parameter real ib_17_w09 = 0.0;
+    parameter real ib_17_w10 = 0.0;
+    parameter real ib_17_w11 = 0.0;
+    parameter real ib_17_w12 = 0.0;
+    parameter real ib_17_w13 = 0.0;
+    parameter real ib_17_w14 = 0.0;
+    parameter real ib_17_w15 = 0.0;
+    parameter real ib_17_w16 = 0.0;
+    parameter real ib_17_w17 = 0.0;
+    parameter real ib_17_w18 = 0.0;
+    parameter real ib_17_w19 = 0.0;
+    parameter real ib_17_w20 = 0.0;
+    parameter real ib_17_w21 = 0.0;
+    parameter real ib_17_w22 = 0.0;
+    parameter real ib_17_w23 = 0.0;
+    parameter real ib_17_w24 = 0.0;
+    parameter real ib_17_w25 = 0.0;
+    parameter real ib_17_w26 = 0.0;
+    parameter real ib_17_w27 = 0.0;
+    parameter real ib_18_b = 0.0;
+    parameter real ib_18_w00 = 0.0;
+    parameter real ib_18_w01 = 0.0;
+    parameter real ib_18_w02 = 0.0;
+    parameter real ib_18_w03 = 0.0;
+    parameter real ib_18_w04 = 0.0;
+    parameter real ib_18_w05 = 0.0;
+    parameter real ib_18_w06 = 0.0;
+    parameter real ib_18_w07 = 0.0;
+    parameter real ib_18_w08 = 0.0;
+    parameter real ib_18_w09 = 0.0;
+    parameter real ib_18_w10 = 0.0;
+    parameter real ib_18_w11 = 0.0;
+    parameter real ib_18_w12 = 0.0;
+    parameter real ib_18_w13 = 0.0;
+    parameter real ib_18_w14 = 0.0;
+    parameter real ib_18_w15 = 0.0;
+    parameter real ib_18_w16 = 0.0;
+    parameter real ib_18_w17 = 0.0;
+    parameter real ib_18_w18 = 0.0;
+    parameter real ib_18_w19 = 0.0;
+    parameter real ib_18_w20 = 0.0;
+    parameter real ib_18_w21 = 0.0;
+    parameter real ib_18_w22 = 0.0;
+    parameter real ib_18_w23 = 0.0;
+    parameter real ib_18_w24 = 0.0;
+    parameter real ib_18_w25 = 0.0;
+    parameter real ib_18_w26 = 0.0;
+    parameter real ib_18_w27 = 0.0;
+    parameter real ib_19_b = 0.0;
+    parameter real ib_19_w00 = 0.0;
+    parameter real ib_19_w01 = 0.0;
+    parameter real ib_19_w02 = 0.0;
+    parameter real ib_19_w03 = 0.0;
+    parameter real ib_19_w04 = 0.0;
+    parameter real ib_19_w05 = 0.0;
+    parameter real ib_19_w06 = 0.0;
+    parameter real ib_19_w07 = 0.0;
+    parameter real ib_19_w08 = 0.0;
+    parameter real ib_19_w09 = 0.0;
+    parameter real ib_19_w10 = 0.0;
+    parameter real ib_19_w11 = 0.0;
+    parameter real ib_19_w12 = 0.0;
+    parameter real ib_19_w13 = 0.0;
+    parameter real ib_19_w14 = 0.0;
+    parameter real ib_19_w15 = 0.0;
+    parameter real ib_19_w16 = 0.0;
+    parameter real ib_19_w17 = 0.0;
+    parameter real ib_19_w18 = 0.0;
+    parameter real ib_19_w19 = 0.0;
+    parameter real ib_19_w20 = 0.0;
+    parameter real ib_19_w21 = 0.0;
+    parameter real ib_19_w22 = 0.0;
+    parameter real ib_19_w23 = 0.0;
+    parameter real ib_19_w24 = 0.0;
+    parameter real ib_19_w25 = 0.0;
+    parameter real ib_19_w26 = 0.0;
+    parameter real ib_19_w27 = 0.0;
+    parameter real ib_20_b = 0.0;
+    parameter real ib_20_w00 = 0.0;
+    parameter real ib_20_w01 = 0.0;
+    parameter real ib_20_w02 = 0.0;
+    parameter real ib_20_w03 = 0.0;
+    parameter real ib_20_w04 = 0.0;
+    parameter real ib_20_w05 = 0.0;
+    parameter real ib_20_w06 = 0.0;
+    parameter real ib_20_w07 = 0.0;
+    parameter real ib_20_w08 = 0.0;
+    parameter real ib_20_w09 = 0.0;
+    parameter real ib_20_w10 = 0.0;
+    parameter real ib_20_w11 = 0.0;
+    parameter real ib_20_w12 = 0.0;
+    parameter real ib_20_w13 = 0.0;
+    parameter real ib_20_w14 = 0.0;
+    parameter real ib_20_w15 = 0.0;
+    parameter real ib_20_w16 = 0.0;
+    parameter real ib_20_w17 = 0.0;
+    parameter real ib_20_w18 = 0.0;
+    parameter real ib_20_w19 = 0.0;
+    parameter real ib_20_w20 = 0.0;
+    parameter real ib_20_w21 = 0.0;
+    parameter real ib_20_w22 = 0.0;
+    parameter real ib_20_w23 = 0.0;
+    parameter real ib_20_w24 = 0.0;
+    parameter real ib_20_w25 = 0.0;
+    parameter real ib_20_w26 = 0.0;
+    parameter real ib_20_w27 = 0.0;
+    parameter real ib_21_b = 0.0;
+    parameter real ib_21_w00 = 0.0;
+    parameter real ib_21_w01 = 0.0;
+    parameter real ib_21_w02 = 0.0;
+    parameter real ib_21_w03 = 0.0;
+    parameter real ib_21_w04 = 0.0;
+    parameter real ib_21_w05 = 0.0;
+    parameter real ib_21_w06 = 0.0;
+    parameter real ib_21_w07 = 0.0;
+    parameter real ib_21_w08 = 0.0;
+    parameter real ib_21_w09 = 0.0;
+    parameter real ib_21_w10 = 0.0;
+    parameter real ib_21_w11 = 0.0;
+    parameter real ib_21_w12 = 0.0;
+    parameter real ib_21_w13 = 0.0;
+    parameter real ib_21_w14 = 0.0;
+    parameter real ib_21_w15 = 0.0;
+    parameter real ib_21_w16 = 0.0;
+    parameter real ib_21_w17 = 0.0;
+    parameter real ib_21_w18 = 0.0;
+    parameter real ib_21_w19 = 0.0;
+    parameter real ib_21_w20 = 0.0;
+    parameter real ib_21_w21 = 0.0;
+    parameter real ib_21_w22 = 0.0;
+    parameter real ib_21_w23 = 0.0;
+    parameter real ib_21_w24 = 0.0;
+    parameter real ib_21_w25 = 0.0;
+    parameter real ib_21_w26 = 0.0;
+    parameter real ib_21_w27 = 0.0;
+    parameter real ib_22_b = 0.0;
+    parameter real ib_22_w00 = 0.0;
+    parameter real ib_22_w01 = 0.0;
+    parameter real ib_22_w02 = 0.0;
+    parameter real ib_22_w03 = 0.0;
+    parameter real ib_22_w04 = 0.0;
+    parameter real ib_22_w05 = 0.0;
+    parameter real ib_22_w06 = 0.0;
+    parameter real ib_22_w07 = 0.0;
+    parameter real ib_22_w08 = 0.0;
+    parameter real ib_22_w09 = 0.0;
+    parameter real ib_22_w10 = 0.0;
+    parameter real ib_22_w11 = 0.0;
+    parameter real ib_22_w12 = 0.0;
+    parameter real ib_22_w13 = 0.0;
+    parameter real ib_22_w14 = 0.0;
+    parameter real ib_22_w15 = 0.0;
+    parameter real ib_22_w16 = 0.0;
+    parameter real ib_22_w17 = 0.0;
+    parameter real ib_22_w18 = 0.0;
+    parameter real ib_22_w19 = 0.0;
+    parameter real ib_22_w20 = 0.0;
+    parameter real ib_22_w21 = 0.0;
+    parameter real ib_22_w22 = 0.0;
+    parameter real ib_22_w23 = 0.0;
+    parameter real ib_22_w24 = 0.0;
+    parameter real ib_22_w25 = 0.0;
+    parameter real ib_22_w26 = 0.0;
+    parameter real ib_22_w27 = 0.0;
+    parameter real ib_23_b = 0.0;
+    parameter real ib_23_w00 = 0.0;
+    parameter real ib_23_w01 = 0.0;
+    parameter real ib_23_w02 = 0.0;
+    parameter real ib_23_w03 = 0.0;
+    parameter real ib_23_w04 = 0.0;
+    parameter real ib_23_w05 = 0.0;
+    parameter real ib_23_w06 = 0.0;
+    parameter real ib_23_w07 = 0.0;
+    parameter real ib_23_w08 = 0.0;
+    parameter real ib_23_w09 = 0.0;
+    parameter real ib_23_w10 = 0.0;
+    parameter real ib_23_w11 = 0.0;
+    parameter real ib_23_w12 = 0.0;
+    parameter real ib_23_w13 = 0.0;
+    parameter real ib_23_w14 = 0.0;
+    parameter real ib_23_w15 = 0.0;
+    parameter real ib_23_w16 = 0.0;
+    parameter real ib_23_w17 = 0.0;
+    parameter real ib_23_w18 = 0.0;
+    parameter real ib_23_w19 = 0.0;
+    parameter real ib_23_w20 = 0.0;
+    parameter real ib_23_w21 = 0.0;
+    parameter real ib_23_w22 = 0.0;
+    parameter real ib_23_w23 = 0.0;
+    parameter real ib_23_w24 = 0.0;
+    parameter real ib_23_w25 = 0.0;
+    parameter real ib_23_w26 = 0.0;
+    parameter real ib_23_w27 = 0.0;
+    parameter real ib_24_b = 0.0;
+    parameter real ib_24_w00 = 0.0;
+    parameter real ib_24_w01 = 0.0;
+    parameter real ib_24_w02 = 0.0;
+    parameter real ib_24_w03 = 0.0;
+    parameter real ib_24_w04 = 0.0;
+    parameter real ib_24_w05 = 0.0;
+    parameter real ib_24_w06 = 0.0;
+    parameter real ib_24_w07 = 0.0;
+    parameter real ib_24_w08 = 0.0;
+    parameter real ib_24_w09 = 0.0;
+    parameter real ib_24_w10 = 0.0;
+    parameter real ib_24_w11 = 0.0;
+    parameter real ib_24_w12 = 0.0;
+    parameter real ib_24_w13 = 0.0;
+    parameter real ib_24_w14 = 0.0;
+    parameter real ib_24_w15 = 0.0;
+    parameter real ib_24_w16 = 0.0;
+    parameter real ib_24_w17 = 0.0;
+    parameter real ib_24_w18 = 0.0;
+    parameter real ib_24_w19 = 0.0;
+    parameter real ib_24_w20 = 0.0;
+    parameter real ib_24_w21 = 0.0;
+    parameter real ib_24_w22 = 0.0;
+    parameter real ib_24_w23 = 0.0;
+    parameter real ib_24_w24 = 0.0;
+    parameter real ib_24_w25 = 0.0;
+    parameter real ib_24_w26 = 0.0;
+    parameter real ib_24_w27 = 0.0;
+    parameter real ib_25_b = 0.0;
+    parameter real ib_25_w00 = 0.0;
+    parameter real ib_25_w01 = 0.0;
+    parameter real ib_25_w02 = 0.0;
+    parameter real ib_25_w03 = 0.0;
+    parameter real ib_25_w04 = 0.0;
+    parameter real ib_25_w05 = 0.0;
+    parameter real ib_25_w06 = 0.0;
+    parameter real ib_25_w07 = 0.0;
+    parameter real ib_25_w08 = 0.0;
+    parameter real ib_25_w09 = 0.0;
+    parameter real ib_25_w10 = 0.0;
+    parameter real ib_25_w11 = 0.0;
+    parameter real ib_25_w12 = 0.0;
+    parameter real ib_25_w13 = 0.0;
+    parameter real ib_25_w14 = 0.0;
+    parameter real ib_25_w15 = 0.0;
+    parameter real ib_25_w16 = 0.0;
+    parameter real ib_25_w17 = 0.0;
+    parameter real ib_25_w18 = 0.0;
+    parameter real ib_25_w19 = 0.0;
+    parameter real ib_25_w20 = 0.0;
+    parameter real ib_25_w21 = 0.0;
+    parameter real ib_25_w22 = 0.0;
+    parameter real ib_25_w23 = 0.0;
+    parameter real ib_25_w24 = 0.0;
+    parameter real ib_25_w25 = 0.0;
+    parameter real ib_25_w26 = 0.0;
+    parameter real ib_25_w27 = 0.0;
+    parameter real ib_26_b = 0.0;
+    parameter real ib_26_w00 = 0.0;
+    parameter real ib_26_w01 = 0.0;
+    parameter real ib_26_w02 = 0.0;
+    parameter real ib_26_w03 = 0.0;
+    parameter real ib_26_w04 = 0.0;
+    parameter real ib_26_w05 = 0.0;
+    parameter real ib_26_w06 = 0.0;
+    parameter real ib_26_w07 = 0.0;
+    parameter real ib_26_w08 = 0.0;
+    parameter real ib_26_w09 = 0.0;
+    parameter real ib_26_w10 = 0.0;
+    parameter real ib_26_w11 = 0.0;
+    parameter real ib_26_w12 = 0.0;
+    parameter real ib_26_w13 = 0.0;
+    parameter real ib_26_w14 = 0.0;
+    parameter real ib_26_w15 = 0.0;
+    parameter real ib_26_w16 = 0.0;
+    parameter real ib_26_w17 = 0.0;
+    parameter real ib_26_w18 = 0.0;
+    parameter real ib_26_w19 = 0.0;
+    parameter real ib_26_w20 = 0.0;
+    parameter real ib_26_w21 = 0.0;
+    parameter real ib_26_w22 = 0.0;
+    parameter real ib_26_w23 = 0.0;
+    parameter real ib_26_w24 = 0.0;
+    parameter real ib_26_w25 = 0.0;
+    parameter real ib_26_w26 = 0.0;
+    parameter real ib_26_w27 = 0.0;
+    parameter real ib_27_b = 0.0;
+    parameter real ib_27_w00 = 0.0;
+    parameter real ib_27_w01 = 0.0;
+    parameter real ib_27_w02 = 0.0;
+    parameter real ib_27_w03 = 0.0;
+    parameter real ib_27_w04 = 0.0;
+    parameter real ib_27_w05 = 0.0;
+    parameter real ib_27_w06 = 0.0;
+    parameter real ib_27_w07 = 0.0;
+    parameter real ib_27_w08 = 0.0;
+    parameter real ib_27_w09 = 0.0;
+    parameter real ib_27_w10 = 0.0;
+    parameter real ib_27_w11 = 0.0;
+    parameter real ib_27_w12 = 0.0;
+    parameter real ib_27_w13 = 0.0;
+    parameter real ib_27_w14 = 0.0;
+    parameter real ib_27_w15 = 0.0;
+    parameter real ib_27_w16 = 0.0;
+    parameter real ib_27_w17 = 0.0;
+    parameter real ib_27_w18 = 0.0;
+    parameter real ib_27_w19 = 0.0;
+    parameter real ib_27_w20 = 0.0;
+    parameter real ib_27_w21 = 0.0;
+    parameter real ib_27_w22 = 0.0;
+    parameter real ib_27_w23 = 0.0;
+    parameter real ib_27_w24 = 0.0;
+    parameter real ib_27_w25 = 0.0;
+    parameter real ib_27_w26 = 0.0;
+    parameter real ib_27_w27 = 0.0;
+    parameter real iout0_b = 0.0;
+    parameter real iout0_x00 = 0.0;
+    parameter real iout0_x01 = 0.0;
+    parameter real iout0_x02 = 0.0;
+    parameter real iout0_x03 = 0.0;
+    parameter real iout0_h00 = 0.0;
+    parameter real iout0_h01 = 0.0;
+    parameter real iout0_h02 = 0.0;
+    parameter real iout0_h03 = 0.0;
+    parameter real iout0_h04 = 0.0;
+    parameter real iout0_h05 = 0.0;
+    parameter real iout0_h06 = 0.0;
+    parameter real iout0_h07 = 0.0;
+    parameter real iout0_h08 = 0.0;
+    parameter real iout0_h09 = 0.0;
+    parameter real iout0_h10 = 0.0;
+    parameter real iout0_h11 = 0.0;
+    parameter real iout0_h12 = 0.0;
+    parameter real iout0_h13 = 0.0;
+    parameter real iout0_h14 = 0.0;
+    parameter real iout0_h15 = 0.0;
+    parameter real iout0_h16 = 0.0;
+    parameter real iout0_h17 = 0.0;
+    parameter real iout0_h18 = 0.0;
+    parameter real iout0_h19 = 0.0;
+    parameter real iout0_h20 = 0.0;
+    parameter real iout0_h21 = 0.0;
+    parameter real iout0_h22 = 0.0;
+    parameter real iout0_h23 = 0.0;
+    parameter real iout0_h24 = 0.0;
+    parameter real iout0_h25 = 0.0;
+    parameter real iout0_h26 = 0.0;
+    parameter real iout0_h27 = 0.0;
+    parameter real qa_00_b = 0.0;
+    parameter real qa_00_w00 = 0.0;
+    parameter real qa_00_w01 = 0.0;
+    parameter real qa_00_w02 = 0.0;
+    parameter real qa_00_w03 = 0.0;
+    parameter real qa_01_b = 0.0;
+    parameter real qa_01_w00 = 0.0;
+    parameter real qa_01_w01 = 0.0;
+    parameter real qa_01_w02 = 0.0;
+    parameter real qa_01_w03 = 0.0;
+    parameter real qa_02_b = 0.0;
+    parameter real qa_02_w00 = 0.0;
+    parameter real qa_02_w01 = 0.0;
+    parameter real qa_02_w02 = 0.0;
+    parameter real qa_02_w03 = 0.0;
+    parameter real qa_03_b = 0.0;
+    parameter real qa_03_w00 = 0.0;
+    parameter real qa_03_w01 = 0.0;
+    parameter real qa_03_w02 = 0.0;
+    parameter real qa_03_w03 = 0.0;
+    parameter real qa_04_b = 0.0;
+    parameter real qa_04_w00 = 0.0;
+    parameter real qa_04_w01 = 0.0;
+    parameter real qa_04_w02 = 0.0;
+    parameter real qa_04_w03 = 0.0;
+    parameter real qa_05_b = 0.0;
+    parameter real qa_05_w00 = 0.0;
+    parameter real qa_05_w01 = 0.0;
+    parameter real qa_05_w02 = 0.0;
+    parameter real qa_05_w03 = 0.0;
+    parameter real qa_06_b = 0.0;
+    parameter real qa_06_w00 = 0.0;
+    parameter real qa_06_w01 = 0.0;
+    parameter real qa_06_w02 = 0.0;
+    parameter real qa_06_w03 = 0.0;
+    parameter real qa_07_b = 0.0;
+    parameter real qa_07_w00 = 0.0;
+    parameter real qa_07_w01 = 0.0;
+    parameter real qa_07_w02 = 0.0;
+    parameter real qa_07_w03 = 0.0;
+    parameter real qa_08_b = 0.0;
+    parameter real qa_08_w00 = 0.0;
+    parameter real qa_08_w01 = 0.0;
+    parameter real qa_08_w02 = 0.0;
+    parameter real qa_08_w03 = 0.0;
+    parameter real qa_09_b = 0.0;
+    parameter real qa_09_w00 = 0.0;
+    parameter real qa_09_w01 = 0.0;
+    parameter real qa_09_w02 = 0.0;
+    parameter real qa_09_w03 = 0.0;
+    parameter real qa_10_b = 0.0;
+    parameter real qa_10_w00 = 0.0;
+    parameter real qa_10_w01 = 0.0;
+    parameter real qa_10_w02 = 0.0;
+    parameter real qa_10_w03 = 0.0;
+    parameter real qa_11_b = 0.0;
+    parameter real qa_11_w00 = 0.0;
+    parameter real qa_11_w01 = 0.0;
+    parameter real qa_11_w02 = 0.0;
+    parameter real qa_11_w03 = 0.0;
+    parameter real qa_12_b = 0.0;
+    parameter real qa_12_w00 = 0.0;
+    parameter real qa_12_w01 = 0.0;
+    parameter real qa_12_w02 = 0.0;
+    parameter real qa_12_w03 = 0.0;
+    parameter real qa_13_b = 0.0;
+    parameter real qa_13_w00 = 0.0;
+    parameter real qa_13_w01 = 0.0;
+    parameter real qa_13_w02 = 0.0;
+    parameter real qa_13_w03 = 0.0;
+    parameter real qa_14_b = 0.0;
+    parameter real qa_14_w00 = 0.0;
+    parameter real qa_14_w01 = 0.0;
+    parameter real qa_14_w02 = 0.0;
+    parameter real qa_14_w03 = 0.0;
+    parameter real qa_15_b = 0.0;
+    parameter real qa_15_w00 = 0.0;
+    parameter real qa_15_w01 = 0.0;
+    parameter real qa_15_w02 = 0.0;
+    parameter real qa_15_w03 = 0.0;
+    parameter real qa_16_b = 0.0;
+    parameter real qa_16_w00 = 0.0;
+    parameter real qa_16_w01 = 0.0;
+    parameter real qa_16_w02 = 0.0;
+    parameter real qa_16_w03 = 0.0;
+    parameter real qa_17_b = 0.0;
+    parameter real qa_17_w00 = 0.0;
+    parameter real qa_17_w01 = 0.0;
+    parameter real qa_17_w02 = 0.0;
+    parameter real qa_17_w03 = 0.0;
+    parameter real qa_18_b = 0.0;
+    parameter real qa_18_w00 = 0.0;
+    parameter real qa_18_w01 = 0.0;
+    parameter real qa_18_w02 = 0.0;
+    parameter real qa_18_w03 = 0.0;
+    parameter real qa_19_b = 0.0;
+    parameter real qa_19_w00 = 0.0;
+    parameter real qa_19_w01 = 0.0;
+    parameter real qa_19_w02 = 0.0;
+    parameter real qa_19_w03 = 0.0;
+    parameter real qa_20_b = 0.0;
+    parameter real qa_20_w00 = 0.0;
+    parameter real qa_20_w01 = 0.0;
+    parameter real qa_20_w02 = 0.0;
+    parameter real qa_20_w03 = 0.0;
+    parameter real qa_21_b = 0.0;
+    parameter real qa_21_w00 = 0.0;
+    parameter real qa_21_w01 = 0.0;
+    parameter real qa_21_w02 = 0.0;
+    parameter real qa_21_w03 = 0.0;
+    parameter real qa_22_b = 0.0;
+    parameter real qa_22_w00 = 0.0;
+    parameter real qa_22_w01 = 0.0;
+    parameter real qa_22_w02 = 0.0;
+    parameter real qa_22_w03 = 0.0;
+    parameter real qa_23_b = 0.0;
+    parameter real qa_23_w00 = 0.0;
+    parameter real qa_23_w01 = 0.0;
+    parameter real qa_23_w02 = 0.0;
+    parameter real qa_23_w03 = 0.0;
+    parameter real qa_24_b = 0.0;
+    parameter real qa_24_w00 = 0.0;
+    parameter real qa_24_w01 = 0.0;
+    parameter real qa_24_w02 = 0.0;
+    parameter real qa_24_w03 = 0.0;
+    parameter real qa_25_b = 0.0;
+    parameter real qa_25_w00 = 0.0;
+    parameter real qa_25_w01 = 0.0;
+    parameter real qa_25_w02 = 0.0;
+    parameter real qa_25_w03 = 0.0;
+    parameter real qa_26_b = 0.0;
+    parameter real qa_26_w00 = 0.0;
+    parameter real qa_26_w01 = 0.0;
+    parameter real qa_26_w02 = 0.0;
+    parameter real qa_26_w03 = 0.0;
+    parameter real qa_27_b = 0.0;
+    parameter real qa_27_w00 = 0.0;
+    parameter real qa_27_w01 = 0.0;
+    parameter real qa_27_w02 = 0.0;
+    parameter real qa_27_w03 = 0.0;
+    parameter real qa_28_b = 0.0;
+    parameter real qa_28_w00 = 0.0;
+    parameter real qa_28_w01 = 0.0;
+    parameter real qa_28_w02 = 0.0;
+    parameter real qa_28_w03 = 0.0;
+    parameter real qa_29_b = 0.0;
+    parameter real qa_29_w00 = 0.0;
+    parameter real qa_29_w01 = 0.0;
+    parameter real qa_29_w02 = 0.0;
+    parameter real qa_29_w03 = 0.0;
+    parameter real qa_30_b = 0.0;
+    parameter real qa_30_w00 = 0.0;
+    parameter real qa_30_w01 = 0.0;
+    parameter real qa_30_w02 = 0.0;
+    parameter real qa_30_w03 = 0.0;
+    parameter real qa_31_b = 0.0;
+    parameter real qa_31_w00 = 0.0;
+    parameter real qa_31_w01 = 0.0;
+    parameter real qa_31_w02 = 0.0;
+    parameter real qa_31_w03 = 0.0;
+    parameter real qb_00_b = 0.0;
+    parameter real qb_00_w00 = 0.0;
+    parameter real qb_00_w01 = 0.0;
+    parameter real qb_00_w02 = 0.0;
+    parameter real qb_00_w03 = 0.0;
+    parameter real qb_00_w04 = 0.0;
+    parameter real qb_00_w05 = 0.0;
+    parameter real qb_00_w06 = 0.0;
+    parameter real qb_00_w07 = 0.0;
+    parameter real qb_00_w08 = 0.0;
+    parameter real qb_00_w09 = 0.0;
+    parameter real qb_00_w10 = 0.0;
+    parameter real qb_00_w11 = 0.0;
+    parameter real qb_00_w12 = 0.0;
+    parameter real qb_00_w13 = 0.0;
+    parameter real qb_00_w14 = 0.0;
+    parameter real qb_00_w15 = 0.0;
+    parameter real qb_00_w16 = 0.0;
+    parameter real qb_00_w17 = 0.0;
+    parameter real qb_00_w18 = 0.0;
+    parameter real qb_00_w19 = 0.0;
+    parameter real qb_00_w20 = 0.0;
+    parameter real qb_00_w21 = 0.0;
+    parameter real qb_00_w22 = 0.0;
+    parameter real qb_00_w23 = 0.0;
+    parameter real qb_00_w24 = 0.0;
+    parameter real qb_00_w25 = 0.0;
+    parameter real qb_00_w26 = 0.0;
+    parameter real qb_00_w27 = 0.0;
+    parameter real qb_00_w28 = 0.0;
+    parameter real qb_00_w29 = 0.0;
+    parameter real qb_00_w30 = 0.0;
+    parameter real qb_00_w31 = 0.0;
+    parameter real qb_01_b = 0.0;
+    parameter real qb_01_w00 = 0.0;
+    parameter real qb_01_w01 = 0.0;
+    parameter real qb_01_w02 = 0.0;
+    parameter real qb_01_w03 = 0.0;
+    parameter real qb_01_w04 = 0.0;
+    parameter real qb_01_w05 = 0.0;
+    parameter real qb_01_w06 = 0.0;
+    parameter real qb_01_w07 = 0.0;
+    parameter real qb_01_w08 = 0.0;
+    parameter real qb_01_w09 = 0.0;
+    parameter real qb_01_w10 = 0.0;
+    parameter real qb_01_w11 = 0.0;
+    parameter real qb_01_w12 = 0.0;
+    parameter real qb_01_w13 = 0.0;
+    parameter real qb_01_w14 = 0.0;
+    parameter real qb_01_w15 = 0.0;
+    parameter real qb_01_w16 = 0.0;
+    parameter real qb_01_w17 = 0.0;
+    parameter real qb_01_w18 = 0.0;
+    parameter real qb_01_w19 = 0.0;
+    parameter real qb_01_w20 = 0.0;
+    parameter real qb_01_w21 = 0.0;
+    parameter real qb_01_w22 = 0.0;
+    parameter real qb_01_w23 = 0.0;
+    parameter real qb_01_w24 = 0.0;
+    parameter real qb_01_w25 = 0.0;
+    parameter real qb_01_w26 = 0.0;
+    parameter real qb_01_w27 = 0.0;
+    parameter real qb_01_w28 = 0.0;
+    parameter real qb_01_w29 = 0.0;
+    parameter real qb_01_w30 = 0.0;
+    parameter real qb_01_w31 = 0.0;
+    parameter real qb_02_b = 0.0;
+    parameter real qb_02_w00 = 0.0;
+    parameter real qb_02_w01 = 0.0;
+    parameter real qb_02_w02 = 0.0;
+    parameter real qb_02_w03 = 0.0;
+    parameter real qb_02_w04 = 0.0;
+    parameter real qb_02_w05 = 0.0;
+    parameter real qb_02_w06 = 0.0;
+    parameter real qb_02_w07 = 0.0;
+    parameter real qb_02_w08 = 0.0;
+    parameter real qb_02_w09 = 0.0;
+    parameter real qb_02_w10 = 0.0;
+    parameter real qb_02_w11 = 0.0;
+    parameter real qb_02_w12 = 0.0;
+    parameter real qb_02_w13 = 0.0;
+    parameter real qb_02_w14 = 0.0;
+    parameter real qb_02_w15 = 0.0;
+    parameter real qb_02_w16 = 0.0;
+    parameter real qb_02_w17 = 0.0;
+    parameter real qb_02_w18 = 0.0;
+    parameter real qb_02_w19 = 0.0;
+    parameter real qb_02_w20 = 0.0;
+    parameter real qb_02_w21 = 0.0;
+    parameter real qb_02_w22 = 0.0;
+    parameter real qb_02_w23 = 0.0;
+    parameter real qb_02_w24 = 0.0;
+    parameter real qb_02_w25 = 0.0;
+    parameter real qb_02_w26 = 0.0;
+    parameter real qb_02_w27 = 0.0;
+    parameter real qb_02_w28 = 0.0;
+    parameter real qb_02_w29 = 0.0;
+    parameter real qb_02_w30 = 0.0;
+    parameter real qb_02_w31 = 0.0;
+    parameter real qb_03_b = 0.0;
+    parameter real qb_03_w00 = 0.0;
+    parameter real qb_03_w01 = 0.0;
+    parameter real qb_03_w02 = 0.0;
+    parameter real qb_03_w03 = 0.0;
+    parameter real qb_03_w04 = 0.0;
+    parameter real qb_03_w05 = 0.0;
+    parameter real qb_03_w06 = 0.0;
+    parameter real qb_03_w07 = 0.0;
+    parameter real qb_03_w08 = 0.0;
+    parameter real qb_03_w09 = 0.0;
+    parameter real qb_03_w10 = 0.0;
+    parameter real qb_03_w11 = 0.0;
+    parameter real qb_03_w12 = 0.0;
+    parameter real qb_03_w13 = 0.0;
+    parameter real qb_03_w14 = 0.0;
+    parameter real qb_03_w15 = 0.0;
+    parameter real qb_03_w16 = 0.0;
+    parameter real qb_03_w17 = 0.0;
+    parameter real qb_03_w18 = 0.0;
+    parameter real qb_03_w19 = 0.0;
+    parameter real qb_03_w20 = 0.0;
+    parameter real qb_03_w21 = 0.0;
+    parameter real qb_03_w22 = 0.0;
+    parameter real qb_03_w23 = 0.0;
+    parameter real qb_03_w24 = 0.0;
+    parameter real qb_03_w25 = 0.0;
+    parameter real qb_03_w26 = 0.0;
+    parameter real qb_03_w27 = 0.0;
+    parameter real qb_03_w28 = 0.0;
+    parameter real qb_03_w29 = 0.0;
+    parameter real qb_03_w30 = 0.0;
+    parameter real qb_03_w31 = 0.0;
+    parameter real qb_04_b = 0.0;
+    parameter real qb_04_w00 = 0.0;
+    parameter real qb_04_w01 = 0.0;
+    parameter real qb_04_w02 = 0.0;
+    parameter real qb_04_w03 = 0.0;
+    parameter real qb_04_w04 = 0.0;
+    parameter real qb_04_w05 = 0.0;
+    parameter real qb_04_w06 = 0.0;
+    parameter real qb_04_w07 = 0.0;
+    parameter real qb_04_w08 = 0.0;
+    parameter real qb_04_w09 = 0.0;
+    parameter real qb_04_w10 = 0.0;
+    parameter real qb_04_w11 = 0.0;
+    parameter real qb_04_w12 = 0.0;
+    parameter real qb_04_w13 = 0.0;
+    parameter real qb_04_w14 = 0.0;
+    parameter real qb_04_w15 = 0.0;
+    parameter real qb_04_w16 = 0.0;
+    parameter real qb_04_w17 = 0.0;
+    parameter real qb_04_w18 = 0.0;
+    parameter real qb_04_w19 = 0.0;
+    parameter real qb_04_w20 = 0.0;
+    parameter real qb_04_w21 = 0.0;
+    parameter real qb_04_w22 = 0.0;
+    parameter real qb_04_w23 = 0.0;
+    parameter real qb_04_w24 = 0.0;
+    parameter real qb_04_w25 = 0.0;
+    parameter real qb_04_w26 = 0.0;
+    parameter real qb_04_w27 = 0.0;
+    parameter real qb_04_w28 = 0.0;
+    parameter real qb_04_w29 = 0.0;
+    parameter real qb_04_w30 = 0.0;
+    parameter real qb_04_w31 = 0.0;
+    parameter real qb_05_b = 0.0;
+    parameter real qb_05_w00 = 0.0;
+    parameter real qb_05_w01 = 0.0;
+    parameter real qb_05_w02 = 0.0;
+    parameter real qb_05_w03 = 0.0;
+    parameter real qb_05_w04 = 0.0;
+    parameter real qb_05_w05 = 0.0;
+    parameter real qb_05_w06 = 0.0;
+    parameter real qb_05_w07 = 0.0;
+    parameter real qb_05_w08 = 0.0;
+    parameter real qb_05_w09 = 0.0;
+    parameter real qb_05_w10 = 0.0;
+    parameter real qb_05_w11 = 0.0;
+    parameter real qb_05_w12 = 0.0;
+    parameter real qb_05_w13 = 0.0;
+    parameter real qb_05_w14 = 0.0;
+    parameter real qb_05_w15 = 0.0;
+    parameter real qb_05_w16 = 0.0;
+    parameter real qb_05_w17 = 0.0;
+    parameter real qb_05_w18 = 0.0;
+    parameter real qb_05_w19 = 0.0;
+    parameter real qb_05_w20 = 0.0;
+    parameter real qb_05_w21 = 0.0;
+    parameter real qb_05_w22 = 0.0;
+    parameter real qb_05_w23 = 0.0;
+    parameter real qb_05_w24 = 0.0;
+    parameter real qb_05_w25 = 0.0;
+    parameter real qb_05_w26 = 0.0;
+    parameter real qb_05_w27 = 0.0;
+    parameter real qb_05_w28 = 0.0;
+    parameter real qb_05_w29 = 0.0;
+    parameter real qb_05_w30 = 0.0;
+    parameter real qb_05_w31 = 0.0;
+    parameter real qb_06_b = 0.0;
+    parameter real qb_06_w00 = 0.0;
+    parameter real qb_06_w01 = 0.0;
+    parameter real qb_06_w02 = 0.0;
+    parameter real qb_06_w03 = 0.0;
+    parameter real qb_06_w04 = 0.0;
+    parameter real qb_06_w05 = 0.0;
+    parameter real qb_06_w06 = 0.0;
+    parameter real qb_06_w07 = 0.0;
+    parameter real qb_06_w08 = 0.0;
+    parameter real qb_06_w09 = 0.0;
+    parameter real qb_06_w10 = 0.0;
+    parameter real qb_06_w11 = 0.0;
+    parameter real qb_06_w12 = 0.0;
+    parameter real qb_06_w13 = 0.0;
+    parameter real qb_06_w14 = 0.0;
+    parameter real qb_06_w15 = 0.0;
+    parameter real qb_06_w16 = 0.0;
+    parameter real qb_06_w17 = 0.0;
+    parameter real qb_06_w18 = 0.0;
+    parameter real qb_06_w19 = 0.0;
+    parameter real qb_06_w20 = 0.0;
+    parameter real qb_06_w21 = 0.0;
+    parameter real qb_06_w22 = 0.0;
+    parameter real qb_06_w23 = 0.0;
+    parameter real qb_06_w24 = 0.0;
+    parameter real qb_06_w25 = 0.0;
+    parameter real qb_06_w26 = 0.0;
+    parameter real qb_06_w27 = 0.0;
+    parameter real qb_06_w28 = 0.0;
+    parameter real qb_06_w29 = 0.0;
+    parameter real qb_06_w30 = 0.0;
+    parameter real qb_06_w31 = 0.0;
+    parameter real qb_07_b = 0.0;
+    parameter real qb_07_w00 = 0.0;
+    parameter real qb_07_w01 = 0.0;
+    parameter real qb_07_w02 = 0.0;
+    parameter real qb_07_w03 = 0.0;
+    parameter real qb_07_w04 = 0.0;
+    parameter real qb_07_w05 = 0.0;
+    parameter real qb_07_w06 = 0.0;
+    parameter real qb_07_w07 = 0.0;
+    parameter real qb_07_w08 = 0.0;
+    parameter real qb_07_w09 = 0.0;
+    parameter real qb_07_w10 = 0.0;
+    parameter real qb_07_w11 = 0.0;
+    parameter real qb_07_w12 = 0.0;
+    parameter real qb_07_w13 = 0.0;
+    parameter real qb_07_w14 = 0.0;
+    parameter real qb_07_w15 = 0.0;
+    parameter real qb_07_w16 = 0.0;
+    parameter real qb_07_w17 = 0.0;
+    parameter real qb_07_w18 = 0.0;
+    parameter real qb_07_w19 = 0.0;
+    parameter real qb_07_w20 = 0.0;
+    parameter real qb_07_w21 = 0.0;
+    parameter real qb_07_w22 = 0.0;
+    parameter real qb_07_w23 = 0.0;
+    parameter real qb_07_w24 = 0.0;
+    parameter real qb_07_w25 = 0.0;
+    parameter real qb_07_w26 = 0.0;
+    parameter real qb_07_w27 = 0.0;
+    parameter real qb_07_w28 = 0.0;
+    parameter real qb_07_w29 = 0.0;
+    parameter real qb_07_w30 = 0.0;
+    parameter real qb_07_w31 = 0.0;
+    parameter real qb_08_b = 0.0;
+    parameter real qb_08_w00 = 0.0;
+    parameter real qb_08_w01 = 0.0;
+    parameter real qb_08_w02 = 0.0;
+    parameter real qb_08_w03 = 0.0;
+    parameter real qb_08_w04 = 0.0;
+    parameter real qb_08_w05 = 0.0;
+    parameter real qb_08_w06 = 0.0;
+    parameter real qb_08_w07 = 0.0;
+    parameter real qb_08_w08 = 0.0;
+    parameter real qb_08_w09 = 0.0;
+    parameter real qb_08_w10 = 0.0;
+    parameter real qb_08_w11 = 0.0;
+    parameter real qb_08_w12 = 0.0;
+    parameter real qb_08_w13 = 0.0;
+    parameter real qb_08_w14 = 0.0;
+    parameter real qb_08_w15 = 0.0;
+    parameter real qb_08_w16 = 0.0;
+    parameter real qb_08_w17 = 0.0;
+    parameter real qb_08_w18 = 0.0;
+    parameter real qb_08_w19 = 0.0;
+    parameter real qb_08_w20 = 0.0;
+    parameter real qb_08_w21 = 0.0;
+    parameter real qb_08_w22 = 0.0;
+    parameter real qb_08_w23 = 0.0;
+    parameter real qb_08_w24 = 0.0;
+    parameter real qb_08_w25 = 0.0;
+    parameter real qb_08_w26 = 0.0;
+    parameter real qb_08_w27 = 0.0;
+    parameter real qb_08_w28 = 0.0;
+    parameter real qb_08_w29 = 0.0;
+    parameter real qb_08_w30 = 0.0;
+    parameter real qb_08_w31 = 0.0;
+    parameter real qb_09_b = 0.0;
+    parameter real qb_09_w00 = 0.0;
+    parameter real qb_09_w01 = 0.0;
+    parameter real qb_09_w02 = 0.0;
+    parameter real qb_09_w03 = 0.0;
+    parameter real qb_09_w04 = 0.0;
+    parameter real qb_09_w05 = 0.0;
+    parameter real qb_09_w06 = 0.0;
+    parameter real qb_09_w07 = 0.0;
+    parameter real qb_09_w08 = 0.0;
+    parameter real qb_09_w09 = 0.0;
+    parameter real qb_09_w10 = 0.0;
+    parameter real qb_09_w11 = 0.0;
+    parameter real qb_09_w12 = 0.0;
+    parameter real qb_09_w13 = 0.0;
+    parameter real qb_09_w14 = 0.0;
+    parameter real qb_09_w15 = 0.0;
+    parameter real qb_09_w16 = 0.0;
+    parameter real qb_09_w17 = 0.0;
+    parameter real qb_09_w18 = 0.0;
+    parameter real qb_09_w19 = 0.0;
+    parameter real qb_09_w20 = 0.0;
+    parameter real qb_09_w21 = 0.0;
+    parameter real qb_09_w22 = 0.0;
+    parameter real qb_09_w23 = 0.0;
+    parameter real qb_09_w24 = 0.0;
+    parameter real qb_09_w25 = 0.0;
+    parameter real qb_09_w26 = 0.0;
+    parameter real qb_09_w27 = 0.0;
+    parameter real qb_09_w28 = 0.0;
+    parameter real qb_09_w29 = 0.0;
+    parameter real qb_09_w30 = 0.0;
+    parameter real qb_09_w31 = 0.0;
+    parameter real qb_10_b = 0.0;
+    parameter real qb_10_w00 = 0.0;
+    parameter real qb_10_w01 = 0.0;
+    parameter real qb_10_w02 = 0.0;
+    parameter real qb_10_w03 = 0.0;
+    parameter real qb_10_w04 = 0.0;
+    parameter real qb_10_w05 = 0.0;
+    parameter real qb_10_w06 = 0.0;
+    parameter real qb_10_w07 = 0.0;
+    parameter real qb_10_w08 = 0.0;
+    parameter real qb_10_w09 = 0.0;
+    parameter real qb_10_w10 = 0.0;
+    parameter real qb_10_w11 = 0.0;
+    parameter real qb_10_w12 = 0.0;
+    parameter real qb_10_w13 = 0.0;
+    parameter real qb_10_w14 = 0.0;
+    parameter real qb_10_w15 = 0.0;
+    parameter real qb_10_w16 = 0.0;
+    parameter real qb_10_w17 = 0.0;
+    parameter real qb_10_w18 = 0.0;
+    parameter real qb_10_w19 = 0.0;
+    parameter real qb_10_w20 = 0.0;
+    parameter real qb_10_w21 = 0.0;
+    parameter real qb_10_w22 = 0.0;
+    parameter real qb_10_w23 = 0.0;
+    parameter real qb_10_w24 = 0.0;
+    parameter real qb_10_w25 = 0.0;
+    parameter real qb_10_w26 = 0.0;
+    parameter real qb_10_w27 = 0.0;
+    parameter real qb_10_w28 = 0.0;
+    parameter real qb_10_w29 = 0.0;
+    parameter real qb_10_w30 = 0.0;
+    parameter real qb_10_w31 = 0.0;
+    parameter real qb_11_b = 0.0;
+    parameter real qb_11_w00 = 0.0;
+    parameter real qb_11_w01 = 0.0;
+    parameter real qb_11_w02 = 0.0;
+    parameter real qb_11_w03 = 0.0;
+    parameter real qb_11_w04 = 0.0;
+    parameter real qb_11_w05 = 0.0;
+    parameter real qb_11_w06 = 0.0;
+    parameter real qb_11_w07 = 0.0;
+    parameter real qb_11_w08 = 0.0;
+    parameter real qb_11_w09 = 0.0;
+    parameter real qb_11_w10 = 0.0;
+    parameter real qb_11_w11 = 0.0;
+    parameter real qb_11_w12 = 0.0;
+    parameter real qb_11_w13 = 0.0;
+    parameter real qb_11_w14 = 0.0;
+    parameter real qb_11_w15 = 0.0;
+    parameter real qb_11_w16 = 0.0;
+    parameter real qb_11_w17 = 0.0;
+    parameter real qb_11_w18 = 0.0;
+    parameter real qb_11_w19 = 0.0;
+    parameter real qb_11_w20 = 0.0;
+    parameter real qb_11_w21 = 0.0;
+    parameter real qb_11_w22 = 0.0;
+    parameter real qb_11_w23 = 0.0;
+    parameter real qb_11_w24 = 0.0;
+    parameter real qb_11_w25 = 0.0;
+    parameter real qb_11_w26 = 0.0;
+    parameter real qb_11_w27 = 0.0;
+    parameter real qb_11_w28 = 0.0;
+    parameter real qb_11_w29 = 0.0;
+    parameter real qb_11_w30 = 0.0;
+    parameter real qb_11_w31 = 0.0;
+    parameter real qb_12_b = 0.0;
+    parameter real qb_12_w00 = 0.0;
+    parameter real qb_12_w01 = 0.0;
+    parameter real qb_12_w02 = 0.0;
+    parameter real qb_12_w03 = 0.0;
+    parameter real qb_12_w04 = 0.0;
+    parameter real qb_12_w05 = 0.0;
+    parameter real qb_12_w06 = 0.0;
+    parameter real qb_12_w07 = 0.0;
+    parameter real qb_12_w08 = 0.0;
+    parameter real qb_12_w09 = 0.0;
+    parameter real qb_12_w10 = 0.0;
+    parameter real qb_12_w11 = 0.0;
+    parameter real qb_12_w12 = 0.0;
+    parameter real qb_12_w13 = 0.0;
+    parameter real qb_12_w14 = 0.0;
+    parameter real qb_12_w15 = 0.0;
+    parameter real qb_12_w16 = 0.0;
+    parameter real qb_12_w17 = 0.0;
+    parameter real qb_12_w18 = 0.0;
+    parameter real qb_12_w19 = 0.0;
+    parameter real qb_12_w20 = 0.0;
+    parameter real qb_12_w21 = 0.0;
+    parameter real qb_12_w22 = 0.0;
+    parameter real qb_12_w23 = 0.0;
+    parameter real qb_12_w24 = 0.0;
+    parameter real qb_12_w25 = 0.0;
+    parameter real qb_12_w26 = 0.0;
+    parameter real qb_12_w27 = 0.0;
+    parameter real qb_12_w28 = 0.0;
+    parameter real qb_12_w29 = 0.0;
+    parameter real qb_12_w30 = 0.0;
+    parameter real qb_12_w31 = 0.0;
+    parameter real qb_13_b = 0.0;
+    parameter real qb_13_w00 = 0.0;
+    parameter real qb_13_w01 = 0.0;
+    parameter real qb_13_w02 = 0.0;
+    parameter real qb_13_w03 = 0.0;
+    parameter real qb_13_w04 = 0.0;
+    parameter real qb_13_w05 = 0.0;
+    parameter real qb_13_w06 = 0.0;
+    parameter real qb_13_w07 = 0.0;
+    parameter real qb_13_w08 = 0.0;
+    parameter real qb_13_w09 = 0.0;
+    parameter real qb_13_w10 = 0.0;
+    parameter real qb_13_w11 = 0.0;
+    parameter real qb_13_w12 = 0.0;
+    parameter real qb_13_w13 = 0.0;
+    parameter real qb_13_w14 = 0.0;
+    parameter real qb_13_w15 = 0.0;
+    parameter real qb_13_w16 = 0.0;
+    parameter real qb_13_w17 = 0.0;
+    parameter real qb_13_w18 = 0.0;
+    parameter real qb_13_w19 = 0.0;
+    parameter real qb_13_w20 = 0.0;
+    parameter real qb_13_w21 = 0.0;
+    parameter real qb_13_w22 = 0.0;
+    parameter real qb_13_w23 = 0.0;
+    parameter real qb_13_w24 = 0.0;
+    parameter real qb_13_w25 = 0.0;
+    parameter real qb_13_w26 = 0.0;
+    parameter real qb_13_w27 = 0.0;
+    parameter real qb_13_w28 = 0.0;
+    parameter real qb_13_w29 = 0.0;
+    parameter real qb_13_w30 = 0.0;
+    parameter real qb_13_w31 = 0.0;
+    parameter real qb_14_b = 0.0;
+    parameter real qb_14_w00 = 0.0;
+    parameter real qb_14_w01 = 0.0;
+    parameter real qb_14_w02 = 0.0;
+    parameter real qb_14_w03 = 0.0;
+    parameter real qb_14_w04 = 0.0;
+    parameter real qb_14_w05 = 0.0;
+    parameter real qb_14_w06 = 0.0;
+    parameter real qb_14_w07 = 0.0;
+    parameter real qb_14_w08 = 0.0;
+    parameter real qb_14_w09 = 0.0;
+    parameter real qb_14_w10 = 0.0;
+    parameter real qb_14_w11 = 0.0;
+    parameter real qb_14_w12 = 0.0;
+    parameter real qb_14_w13 = 0.0;
+    parameter real qb_14_w14 = 0.0;
+    parameter real qb_14_w15 = 0.0;
+    parameter real qb_14_w16 = 0.0;
+    parameter real qb_14_w17 = 0.0;
+    parameter real qb_14_w18 = 0.0;
+    parameter real qb_14_w19 = 0.0;
+    parameter real qb_14_w20 = 0.0;
+    parameter real qb_14_w21 = 0.0;
+    parameter real qb_14_w22 = 0.0;
+    parameter real qb_14_w23 = 0.0;
+    parameter real qb_14_w24 = 0.0;
+    parameter real qb_14_w25 = 0.0;
+    parameter real qb_14_w26 = 0.0;
+    parameter real qb_14_w27 = 0.0;
+    parameter real qb_14_w28 = 0.0;
+    parameter real qb_14_w29 = 0.0;
+    parameter real qb_14_w30 = 0.0;
+    parameter real qb_14_w31 = 0.0;
+    parameter real qb_15_b = 0.0;
+    parameter real qb_15_w00 = 0.0;
+    parameter real qb_15_w01 = 0.0;
+    parameter real qb_15_w02 = 0.0;
+    parameter real qb_15_w03 = 0.0;
+    parameter real qb_15_w04 = 0.0;
+    parameter real qb_15_w05 = 0.0;
+    parameter real qb_15_w06 = 0.0;
+    parameter real qb_15_w07 = 0.0;
+    parameter real qb_15_w08 = 0.0;
+    parameter real qb_15_w09 = 0.0;
+    parameter real qb_15_w10 = 0.0;
+    parameter real qb_15_w11 = 0.0;
+    parameter real qb_15_w12 = 0.0;
+    parameter real qb_15_w13 = 0.0;
+    parameter real qb_15_w14 = 0.0;
+    parameter real qb_15_w15 = 0.0;
+    parameter real qb_15_w16 = 0.0;
+    parameter real qb_15_w17 = 0.0;
+    parameter real qb_15_w18 = 0.0;
+    parameter real qb_15_w19 = 0.0;
+    parameter real qb_15_w20 = 0.0;
+    parameter real qb_15_w21 = 0.0;
+    parameter real qb_15_w22 = 0.0;
+    parameter real qb_15_w23 = 0.0;
+    parameter real qb_15_w24 = 0.0;
+    parameter real qb_15_w25 = 0.0;
+    parameter real qb_15_w26 = 0.0;
+    parameter real qb_15_w27 = 0.0;
+    parameter real qb_15_w28 = 0.0;
+    parameter real qb_15_w29 = 0.0;
+    parameter real qb_15_w30 = 0.0;
+    parameter real qb_15_w31 = 0.0;
+    parameter real qb_16_b = 0.0;
+    parameter real qb_16_w00 = 0.0;
+    parameter real qb_16_w01 = 0.0;
+    parameter real qb_16_w02 = 0.0;
+    parameter real qb_16_w03 = 0.0;
+    parameter real qb_16_w04 = 0.0;
+    parameter real qb_16_w05 = 0.0;
+    parameter real qb_16_w06 = 0.0;
+    parameter real qb_16_w07 = 0.0;
+    parameter real qb_16_w08 = 0.0;
+    parameter real qb_16_w09 = 0.0;
+    parameter real qb_16_w10 = 0.0;
+    parameter real qb_16_w11 = 0.0;
+    parameter real qb_16_w12 = 0.0;
+    parameter real qb_16_w13 = 0.0;
+    parameter real qb_16_w14 = 0.0;
+    parameter real qb_16_w15 = 0.0;
+    parameter real qb_16_w16 = 0.0;
+    parameter real qb_16_w17 = 0.0;
+    parameter real qb_16_w18 = 0.0;
+    parameter real qb_16_w19 = 0.0;
+    parameter real qb_16_w20 = 0.0;
+    parameter real qb_16_w21 = 0.0;
+    parameter real qb_16_w22 = 0.0;
+    parameter real qb_16_w23 = 0.0;
+    parameter real qb_16_w24 = 0.0;
+    parameter real qb_16_w25 = 0.0;
+    parameter real qb_16_w26 = 0.0;
+    parameter real qb_16_w27 = 0.0;
+    parameter real qb_16_w28 = 0.0;
+    parameter real qb_16_w29 = 0.0;
+    parameter real qb_16_w30 = 0.0;
+    parameter real qb_16_w31 = 0.0;
+    parameter real qb_17_b = 0.0;
+    parameter real qb_17_w00 = 0.0;
+    parameter real qb_17_w01 = 0.0;
+    parameter real qb_17_w02 = 0.0;
+    parameter real qb_17_w03 = 0.0;
+    parameter real qb_17_w04 = 0.0;
+    parameter real qb_17_w05 = 0.0;
+    parameter real qb_17_w06 = 0.0;
+    parameter real qb_17_w07 = 0.0;
+    parameter real qb_17_w08 = 0.0;
+    parameter real qb_17_w09 = 0.0;
+    parameter real qb_17_w10 = 0.0;
+    parameter real qb_17_w11 = 0.0;
+    parameter real qb_17_w12 = 0.0;
+    parameter real qb_17_w13 = 0.0;
+    parameter real qb_17_w14 = 0.0;
+    parameter real qb_17_w15 = 0.0;
+    parameter real qb_17_w16 = 0.0;
+    parameter real qb_17_w17 = 0.0;
+    parameter real qb_17_w18 = 0.0;
+    parameter real qb_17_w19 = 0.0;
+    parameter real qb_17_w20 = 0.0;
+    parameter real qb_17_w21 = 0.0;
+    parameter real qb_17_w22 = 0.0;
+    parameter real qb_17_w23 = 0.0;
+    parameter real qb_17_w24 = 0.0;
+    parameter real qb_17_w25 = 0.0;
+    parameter real qb_17_w26 = 0.0;
+    parameter real qb_17_w27 = 0.0;
+    parameter real qb_17_w28 = 0.0;
+    parameter real qb_17_w29 = 0.0;
+    parameter real qb_17_w30 = 0.0;
+    parameter real qb_17_w31 = 0.0;
+    parameter real qb_18_b = 0.0;
+    parameter real qb_18_w00 = 0.0;
+    parameter real qb_18_w01 = 0.0;
+    parameter real qb_18_w02 = 0.0;
+    parameter real qb_18_w03 = 0.0;
+    parameter real qb_18_w04 = 0.0;
+    parameter real qb_18_w05 = 0.0;
+    parameter real qb_18_w06 = 0.0;
+    parameter real qb_18_w07 = 0.0;
+    parameter real qb_18_w08 = 0.0;
+    parameter real qb_18_w09 = 0.0;
+    parameter real qb_18_w10 = 0.0;
+    parameter real qb_18_w11 = 0.0;
+    parameter real qb_18_w12 = 0.0;
+    parameter real qb_18_w13 = 0.0;
+    parameter real qb_18_w14 = 0.0;
+    parameter real qb_18_w15 = 0.0;
+    parameter real qb_18_w16 = 0.0;
+    parameter real qb_18_w17 = 0.0;
+    parameter real qb_18_w18 = 0.0;
+    parameter real qb_18_w19 = 0.0;
+    parameter real qb_18_w20 = 0.0;
+    parameter real qb_18_w21 = 0.0;
+    parameter real qb_18_w22 = 0.0;
+    parameter real qb_18_w23 = 0.0;
+    parameter real qb_18_w24 = 0.0;
+    parameter real qb_18_w25 = 0.0;
+    parameter real qb_18_w26 = 0.0;
+    parameter real qb_18_w27 = 0.0;
+    parameter real qb_18_w28 = 0.0;
+    parameter real qb_18_w29 = 0.0;
+    parameter real qb_18_w30 = 0.0;
+    parameter real qb_18_w31 = 0.0;
+    parameter real qb_19_b = 0.0;
+    parameter real qb_19_w00 = 0.0;
+    parameter real qb_19_w01 = 0.0;
+    parameter real qb_19_w02 = 0.0;
+    parameter real qb_19_w03 = 0.0;
+    parameter real qb_19_w04 = 0.0;
+    parameter real qb_19_w05 = 0.0;
+    parameter real qb_19_w06 = 0.0;
+    parameter real qb_19_w07 = 0.0;
+    parameter real qb_19_w08 = 0.0;
+    parameter real qb_19_w09 = 0.0;
+    parameter real qb_19_w10 = 0.0;
+    parameter real qb_19_w11 = 0.0;
+    parameter real qb_19_w12 = 0.0;
+    parameter real qb_19_w13 = 0.0;
+    parameter real qb_19_w14 = 0.0;
+    parameter real qb_19_w15 = 0.0;
+    parameter real qb_19_w16 = 0.0;
+    parameter real qb_19_w17 = 0.0;
+    parameter real qb_19_w18 = 0.0;
+    parameter real qb_19_w19 = 0.0;
+    parameter real qb_19_w20 = 0.0;
+    parameter real qb_19_w21 = 0.0;
+    parameter real qb_19_w22 = 0.0;
+    parameter real qb_19_w23 = 0.0;
+    parameter real qb_19_w24 = 0.0;
+    parameter real qb_19_w25 = 0.0;
+    parameter real qb_19_w26 = 0.0;
+    parameter real qb_19_w27 = 0.0;
+    parameter real qb_19_w28 = 0.0;
+    parameter real qb_19_w29 = 0.0;
+    parameter real qb_19_w30 = 0.0;
+    parameter real qb_19_w31 = 0.0;
+    parameter real qb_20_b = 0.0;
+    parameter real qb_20_w00 = 0.0;
+    parameter real qb_20_w01 = 0.0;
+    parameter real qb_20_w02 = 0.0;
+    parameter real qb_20_w03 = 0.0;
+    parameter real qb_20_w04 = 0.0;
+    parameter real qb_20_w05 = 0.0;
+    parameter real qb_20_w06 = 0.0;
+    parameter real qb_20_w07 = 0.0;
+    parameter real qb_20_w08 = 0.0;
+    parameter real qb_20_w09 = 0.0;
+    parameter real qb_20_w10 = 0.0;
+    parameter real qb_20_w11 = 0.0;
+    parameter real qb_20_w12 = 0.0;
+    parameter real qb_20_w13 = 0.0;
+    parameter real qb_20_w14 = 0.0;
+    parameter real qb_20_w15 = 0.0;
+    parameter real qb_20_w16 = 0.0;
+    parameter real qb_20_w17 = 0.0;
+    parameter real qb_20_w18 = 0.0;
+    parameter real qb_20_w19 = 0.0;
+    parameter real qb_20_w20 = 0.0;
+    parameter real qb_20_w21 = 0.0;
+    parameter real qb_20_w22 = 0.0;
+    parameter real qb_20_w23 = 0.0;
+    parameter real qb_20_w24 = 0.0;
+    parameter real qb_20_w25 = 0.0;
+    parameter real qb_20_w26 = 0.0;
+    parameter real qb_20_w27 = 0.0;
+    parameter real qb_20_w28 = 0.0;
+    parameter real qb_20_w29 = 0.0;
+    parameter real qb_20_w30 = 0.0;
+    parameter real qb_20_w31 = 0.0;
+    parameter real qb_21_b = 0.0;
+    parameter real qb_21_w00 = 0.0;
+    parameter real qb_21_w01 = 0.0;
+    parameter real qb_21_w02 = 0.0;
+    parameter real qb_21_w03 = 0.0;
+    parameter real qb_21_w04 = 0.0;
+    parameter real qb_21_w05 = 0.0;
+    parameter real qb_21_w06 = 0.0;
+    parameter real qb_21_w07 = 0.0;
+    parameter real qb_21_w08 = 0.0;
+    parameter real qb_21_w09 = 0.0;
+    parameter real qb_21_w10 = 0.0;
+    parameter real qb_21_w11 = 0.0;
+    parameter real qb_21_w12 = 0.0;
+    parameter real qb_21_w13 = 0.0;
+    parameter real qb_21_w14 = 0.0;
+    parameter real qb_21_w15 = 0.0;
+    parameter real qb_21_w16 = 0.0;
+    parameter real qb_21_w17 = 0.0;
+    parameter real qb_21_w18 = 0.0;
+    parameter real qb_21_w19 = 0.0;
+    parameter real qb_21_w20 = 0.0;
+    parameter real qb_21_w21 = 0.0;
+    parameter real qb_21_w22 = 0.0;
+    parameter real qb_21_w23 = 0.0;
+    parameter real qb_21_w24 = 0.0;
+    parameter real qb_21_w25 = 0.0;
+    parameter real qb_21_w26 = 0.0;
+    parameter real qb_21_w27 = 0.0;
+    parameter real qb_21_w28 = 0.0;
+    parameter real qb_21_w29 = 0.0;
+    parameter real qb_21_w30 = 0.0;
+    parameter real qb_21_w31 = 0.0;
+    parameter real qb_22_b = 0.0;
+    parameter real qb_22_w00 = 0.0;
+    parameter real qb_22_w01 = 0.0;
+    parameter real qb_22_w02 = 0.0;
+    parameter real qb_22_w03 = 0.0;
+    parameter real qb_22_w04 = 0.0;
+    parameter real qb_22_w05 = 0.0;
+    parameter real qb_22_w06 = 0.0;
+    parameter real qb_22_w07 = 0.0;
+    parameter real qb_22_w08 = 0.0;
+    parameter real qb_22_w09 = 0.0;
+    parameter real qb_22_w10 = 0.0;
+    parameter real qb_22_w11 = 0.0;
+    parameter real qb_22_w12 = 0.0;
+    parameter real qb_22_w13 = 0.0;
+    parameter real qb_22_w14 = 0.0;
+    parameter real qb_22_w15 = 0.0;
+    parameter real qb_22_w16 = 0.0;
+    parameter real qb_22_w17 = 0.0;
+    parameter real qb_22_w18 = 0.0;
+    parameter real qb_22_w19 = 0.0;
+    parameter real qb_22_w20 = 0.0;
+    parameter real qb_22_w21 = 0.0;
+    parameter real qb_22_w22 = 0.0;
+    parameter real qb_22_w23 = 0.0;
+    parameter real qb_22_w24 = 0.0;
+    parameter real qb_22_w25 = 0.0;
+    parameter real qb_22_w26 = 0.0;
+    parameter real qb_22_w27 = 0.0;
+    parameter real qb_22_w28 = 0.0;
+    parameter real qb_22_w29 = 0.0;
+    parameter real qb_22_w30 = 0.0;
+    parameter real qb_22_w31 = 0.0;
+    parameter real qb_23_b = 0.0;
+    parameter real qb_23_w00 = 0.0;
+    parameter real qb_23_w01 = 0.0;
+    parameter real qb_23_w02 = 0.0;
+    parameter real qb_23_w03 = 0.0;
+    parameter real qb_23_w04 = 0.0;
+    parameter real qb_23_w05 = 0.0;
+    parameter real qb_23_w06 = 0.0;
+    parameter real qb_23_w07 = 0.0;
+    parameter real qb_23_w08 = 0.0;
+    parameter real qb_23_w09 = 0.0;
+    parameter real qb_23_w10 = 0.0;
+    parameter real qb_23_w11 = 0.0;
+    parameter real qb_23_w12 = 0.0;
+    parameter real qb_23_w13 = 0.0;
+    parameter real qb_23_w14 = 0.0;
+    parameter real qb_23_w15 = 0.0;
+    parameter real qb_23_w16 = 0.0;
+    parameter real qb_23_w17 = 0.0;
+    parameter real qb_23_w18 = 0.0;
+    parameter real qb_23_w19 = 0.0;
+    parameter real qb_23_w20 = 0.0;
+    parameter real qb_23_w21 = 0.0;
+    parameter real qb_23_w22 = 0.0;
+    parameter real qb_23_w23 = 0.0;
+    parameter real qb_23_w24 = 0.0;
+    parameter real qb_23_w25 = 0.0;
+    parameter real qb_23_w26 = 0.0;
+    parameter real qb_23_w27 = 0.0;
+    parameter real qb_23_w28 = 0.0;
+    parameter real qb_23_w29 = 0.0;
+    parameter real qb_23_w30 = 0.0;
+    parameter real qb_23_w31 = 0.0;
+    parameter real qb_24_b = 0.0;
+    parameter real qb_24_w00 = 0.0;
+    parameter real qb_24_w01 = 0.0;
+    parameter real qb_24_w02 = 0.0;
+    parameter real qb_24_w03 = 0.0;
+    parameter real qb_24_w04 = 0.0;
+    parameter real qb_24_w05 = 0.0;
+    parameter real qb_24_w06 = 0.0;
+    parameter real qb_24_w07 = 0.0;
+    parameter real qb_24_w08 = 0.0;
+    parameter real qb_24_w09 = 0.0;
+    parameter real qb_24_w10 = 0.0;
+    parameter real qb_24_w11 = 0.0;
+    parameter real qb_24_w12 = 0.0;
+    parameter real qb_24_w13 = 0.0;
+    parameter real qb_24_w14 = 0.0;
+    parameter real qb_24_w15 = 0.0;
+    parameter real qb_24_w16 = 0.0;
+    parameter real qb_24_w17 = 0.0;
+    parameter real qb_24_w18 = 0.0;
+    parameter real qb_24_w19 = 0.0;
+    parameter real qb_24_w20 = 0.0;
+    parameter real qb_24_w21 = 0.0;
+    parameter real qb_24_w22 = 0.0;
+    parameter real qb_24_w23 = 0.0;
+    parameter real qb_24_w24 = 0.0;
+    parameter real qb_24_w25 = 0.0;
+    parameter real qb_24_w26 = 0.0;
+    parameter real qb_24_w27 = 0.0;
+    parameter real qb_24_w28 = 0.0;
+    parameter real qb_24_w29 = 0.0;
+    parameter real qb_24_w30 = 0.0;
+    parameter real qb_24_w31 = 0.0;
+    parameter real qb_25_b = 0.0;
+    parameter real qb_25_w00 = 0.0;
+    parameter real qb_25_w01 = 0.0;
+    parameter real qb_25_w02 = 0.0;
+    parameter real qb_25_w03 = 0.0;
+    parameter real qb_25_w04 = 0.0;
+    parameter real qb_25_w05 = 0.0;
+    parameter real qb_25_w06 = 0.0;
+    parameter real qb_25_w07 = 0.0;
+    parameter real qb_25_w08 = 0.0;
+    parameter real qb_25_w09 = 0.0;
+    parameter real qb_25_w10 = 0.0;
+    parameter real qb_25_w11 = 0.0;
+    parameter real qb_25_w12 = 0.0;
+    parameter real qb_25_w13 = 0.0;
+    parameter real qb_25_w14 = 0.0;
+    parameter real qb_25_w15 = 0.0;
+    parameter real qb_25_w16 = 0.0;
+    parameter real qb_25_w17 = 0.0;
+    parameter real qb_25_w18 = 0.0;
+    parameter real qb_25_w19 = 0.0;
+    parameter real qb_25_w20 = 0.0;
+    parameter real qb_25_w21 = 0.0;
+    parameter real qb_25_w22 = 0.0;
+    parameter real qb_25_w23 = 0.0;
+    parameter real qb_25_w24 = 0.0;
+    parameter real qb_25_w25 = 0.0;
+    parameter real qb_25_w26 = 0.0;
+    parameter real qb_25_w27 = 0.0;
+    parameter real qb_25_w28 = 0.0;
+    parameter real qb_25_w29 = 0.0;
+    parameter real qb_25_w30 = 0.0;
+    parameter real qb_25_w31 = 0.0;
+    parameter real qb_26_b = 0.0;
+    parameter real qb_26_w00 = 0.0;
+    parameter real qb_26_w01 = 0.0;
+    parameter real qb_26_w02 = 0.0;
+    parameter real qb_26_w03 = 0.0;
+    parameter real qb_26_w04 = 0.0;
+    parameter real qb_26_w05 = 0.0;
+    parameter real qb_26_w06 = 0.0;
+    parameter real qb_26_w07 = 0.0;
+    parameter real qb_26_w08 = 0.0;
+    parameter real qb_26_w09 = 0.0;
+    parameter real qb_26_w10 = 0.0;
+    parameter real qb_26_w11 = 0.0;
+    parameter real qb_26_w12 = 0.0;
+    parameter real qb_26_w13 = 0.0;
+    parameter real qb_26_w14 = 0.0;
+    parameter real qb_26_w15 = 0.0;
+    parameter real qb_26_w16 = 0.0;
+    parameter real qb_26_w17 = 0.0;
+    parameter real qb_26_w18 = 0.0;
+    parameter real qb_26_w19 = 0.0;
+    parameter real qb_26_w20 = 0.0;
+    parameter real qb_26_w21 = 0.0;
+    parameter real qb_26_w22 = 0.0;
+    parameter real qb_26_w23 = 0.0;
+    parameter real qb_26_w24 = 0.0;
+    parameter real qb_26_w25 = 0.0;
+    parameter real qb_26_w26 = 0.0;
+    parameter real qb_26_w27 = 0.0;
+    parameter real qb_26_w28 = 0.0;
+    parameter real qb_26_w29 = 0.0;
+    parameter real qb_26_w30 = 0.0;
+    parameter real qb_26_w31 = 0.0;
+    parameter real qb_27_b = 0.0;
+    parameter real qb_27_w00 = 0.0;
+    parameter real qb_27_w01 = 0.0;
+    parameter real qb_27_w02 = 0.0;
+    parameter real qb_27_w03 = 0.0;
+    parameter real qb_27_w04 = 0.0;
+    parameter real qb_27_w05 = 0.0;
+    parameter real qb_27_w06 = 0.0;
+    parameter real qb_27_w07 = 0.0;
+    parameter real qb_27_w08 = 0.0;
+    parameter real qb_27_w09 = 0.0;
+    parameter real qb_27_w10 = 0.0;
+    parameter real qb_27_w11 = 0.0;
+    parameter real qb_27_w12 = 0.0;
+    parameter real qb_27_w13 = 0.0;
+    parameter real qb_27_w14 = 0.0;
+    parameter real qb_27_w15 = 0.0;
+    parameter real qb_27_w16 = 0.0;
+    parameter real qb_27_w17 = 0.0;
+    parameter real qb_27_w18 = 0.0;
+    parameter real qb_27_w19 = 0.0;
+    parameter real qb_27_w20 = 0.0;
+    parameter real qb_27_w21 = 0.0;
+    parameter real qb_27_w22 = 0.0;
+    parameter real qb_27_w23 = 0.0;
+    parameter real qb_27_w24 = 0.0;
+    parameter real qb_27_w25 = 0.0;
+    parameter real qb_27_w26 = 0.0;
+    parameter real qb_27_w27 = 0.0;
+    parameter real qb_27_w28 = 0.0;
+    parameter real qb_27_w29 = 0.0;
+    parameter real qb_27_w30 = 0.0;
+    parameter real qb_27_w31 = 0.0;
+    parameter real qb_28_b = 0.0;
+    parameter real qb_28_w00 = 0.0;
+    parameter real qb_28_w01 = 0.0;
+    parameter real qb_28_w02 = 0.0;
+    parameter real qb_28_w03 = 0.0;
+    parameter real qb_28_w04 = 0.0;
+    parameter real qb_28_w05 = 0.0;
+    parameter real qb_28_w06 = 0.0;
+    parameter real qb_28_w07 = 0.0;
+    parameter real qb_28_w08 = 0.0;
+    parameter real qb_28_w09 = 0.0;
+    parameter real qb_28_w10 = 0.0;
+    parameter real qb_28_w11 = 0.0;
+    parameter real qb_28_w12 = 0.0;
+    parameter real qb_28_w13 = 0.0;
+    parameter real qb_28_w14 = 0.0;
+    parameter real qb_28_w15 = 0.0;
+    parameter real qb_28_w16 = 0.0;
+    parameter real qb_28_w17 = 0.0;
+    parameter real qb_28_w18 = 0.0;
+    parameter real qb_28_w19 = 0.0;
+    parameter real qb_28_w20 = 0.0;
+    parameter real qb_28_w21 = 0.0;
+    parameter real qb_28_w22 = 0.0;
+    parameter real qb_28_w23 = 0.0;
+    parameter real qb_28_w24 = 0.0;
+    parameter real qb_28_w25 = 0.0;
+    parameter real qb_28_w26 = 0.0;
+    parameter real qb_28_w27 = 0.0;
+    parameter real qb_28_w28 = 0.0;
+    parameter real qb_28_w29 = 0.0;
+    parameter real qb_28_w30 = 0.0;
+    parameter real qb_28_w31 = 0.0;
+    parameter real qb_29_b = 0.0;
+    parameter real qb_29_w00 = 0.0;
+    parameter real qb_29_w01 = 0.0;
+    parameter real qb_29_w02 = 0.0;
+    parameter real qb_29_w03 = 0.0;
+    parameter real qb_29_w04 = 0.0;
+    parameter real qb_29_w05 = 0.0;
+    parameter real qb_29_w06 = 0.0;
+    parameter real qb_29_w07 = 0.0;
+    parameter real qb_29_w08 = 0.0;
+    parameter real qb_29_w09 = 0.0;
+    parameter real qb_29_w10 = 0.0;
+    parameter real qb_29_w11 = 0.0;
+    parameter real qb_29_w12 = 0.0;
+    parameter real qb_29_w13 = 0.0;
+    parameter real qb_29_w14 = 0.0;
+    parameter real qb_29_w15 = 0.0;
+    parameter real qb_29_w16 = 0.0;
+    parameter real qb_29_w17 = 0.0;
+    parameter real qb_29_w18 = 0.0;
+    parameter real qb_29_w19 = 0.0;
+    parameter real qb_29_w20 = 0.0;
+    parameter real qb_29_w21 = 0.0;
+    parameter real qb_29_w22 = 0.0;
+    parameter real qb_29_w23 = 0.0;
+    parameter real qb_29_w24 = 0.0;
+    parameter real qb_29_w25 = 0.0;
+    parameter real qb_29_w26 = 0.0;
+    parameter real qb_29_w27 = 0.0;
+    parameter real qb_29_w28 = 0.0;
+    parameter real qb_29_w29 = 0.0;
+    parameter real qb_29_w30 = 0.0;
+    parameter real qb_29_w31 = 0.0;
+    parameter real qb_30_b = 0.0;
+    parameter real qb_30_w00 = 0.0;
+    parameter real qb_30_w01 = 0.0;
+    parameter real qb_30_w02 = 0.0;
+    parameter real qb_30_w03 = 0.0;
+    parameter real qb_30_w04 = 0.0;
+    parameter real qb_30_w05 = 0.0;
+    parameter real qb_30_w06 = 0.0;
+    parameter real qb_30_w07 = 0.0;
+    parameter real qb_30_w08 = 0.0;
+    parameter real qb_30_w09 = 0.0;
+    parameter real qb_30_w10 = 0.0;
+    parameter real qb_30_w11 = 0.0;
+    parameter real qb_30_w12 = 0.0;
+    parameter real qb_30_w13 = 0.0;
+    parameter real qb_30_w14 = 0.0;
+    parameter real qb_30_w15 = 0.0;
+    parameter real qb_30_w16 = 0.0;
+    parameter real qb_30_w17 = 0.0;
+    parameter real qb_30_w18 = 0.0;
+    parameter real qb_30_w19 = 0.0;
+    parameter real qb_30_w20 = 0.0;
+    parameter real qb_30_w21 = 0.0;
+    parameter real qb_30_w22 = 0.0;
+    parameter real qb_30_w23 = 0.0;
+    parameter real qb_30_w24 = 0.0;
+    parameter real qb_30_w25 = 0.0;
+    parameter real qb_30_w26 = 0.0;
+    parameter real qb_30_w27 = 0.0;
+    parameter real qb_30_w28 = 0.0;
+    parameter real qb_30_w29 = 0.0;
+    parameter real qb_30_w30 = 0.0;
+    parameter real qb_30_w31 = 0.0;
+    parameter real qb_31_b = 0.0;
+    parameter real qb_31_w00 = 0.0;
+    parameter real qb_31_w01 = 0.0;
+    parameter real qb_31_w02 = 0.0;
+    parameter real qb_31_w03 = 0.0;
+    parameter real qb_31_w04 = 0.0;
+    parameter real qb_31_w05 = 0.0;
+    parameter real qb_31_w06 = 0.0;
+    parameter real qb_31_w07 = 0.0;
+    parameter real qb_31_w08 = 0.0;
+    parameter real qb_31_w09 = 0.0;
+    parameter real qb_31_w10 = 0.0;
+    parameter real qb_31_w11 = 0.0;
+    parameter real qb_31_w12 = 0.0;
+    parameter real qb_31_w13 = 0.0;
+    parameter real qb_31_w14 = 0.0;
+    parameter real qb_31_w15 = 0.0;
+    parameter real qb_31_w16 = 0.0;
+    parameter real qb_31_w17 = 0.0;
+    parameter real qb_31_w18 = 0.0;
+    parameter real qb_31_w19 = 0.0;
+    parameter real qb_31_w20 = 0.0;
+    parameter real qb_31_w21 = 0.0;
+    parameter real qb_31_w22 = 0.0;
+    parameter real qb_31_w23 = 0.0;
+    parameter real qb_31_w24 = 0.0;
+    parameter real qb_31_w25 = 0.0;
+    parameter real qb_31_w26 = 0.0;
+    parameter real qb_31_w27 = 0.0;
+    parameter real qb_31_w28 = 0.0;
+    parameter real qb_31_w29 = 0.0;
+    parameter real qb_31_w30 = 0.0;
+    parameter real qb_31_w31 = 0.0;
+    parameter real qout0_b = 0.0;
+    parameter real qout0_x00 = 0.0;
+    parameter real qout0_x01 = 0.0;
+    parameter real qout0_x02 = 0.0;
+    parameter real qout0_x03 = 0.0;
+    parameter real qout0_h00 = 0.0;
+    parameter real qout0_h01 = 0.0;
+    parameter real qout0_h02 = 0.0;
+    parameter real qout0_h03 = 0.0;
+    parameter real qout0_h04 = 0.0;
+    parameter real qout0_h05 = 0.0;
+    parameter real qout0_h06 = 0.0;
+    parameter real qout0_h07 = 0.0;
+    parameter real qout0_h08 = 0.0;
+    parameter real qout0_h09 = 0.0;
+    parameter real qout0_h10 = 0.0;
+    parameter real qout0_h11 = 0.0;
+    parameter real qout0_h12 = 0.0;
+    parameter real qout0_h13 = 0.0;
+    parameter real qout0_h14 = 0.0;
+    parameter real qout0_h15 = 0.0;
+    parameter real qout0_h16 = 0.0;
+    parameter real qout0_h17 = 0.0;
+    parameter real qout0_h18 = 0.0;
+    parameter real qout0_h19 = 0.0;
+    parameter real qout0_h20 = 0.0;
+    parameter real qout0_h21 = 0.0;
+    parameter real qout0_h22 = 0.0;
+    parameter real qout0_h23 = 0.0;
+    parameter real qout0_h24 = 0.0;
+    parameter real qout0_h25 = 0.0;
+    parameter real qout0_h26 = 0.0;
+    parameter real qout0_h27 = 0.0;
+    parameter real qout0_h28 = 0.0;
+    parameter real qout0_h29 = 0.0;
+    parameter real qout0_h30 = 0.0;
+    parameter real qout0_h31 = 0.0;
+    parameter real qout1_b = 0.0;
+    parameter real qout1_x00 = 0.0;
+    parameter real qout1_x01 = 0.0;
+    parameter real qout1_x02 = 0.0;
+    parameter real qout1_x03 = 0.0;
+    parameter real qout1_h00 = 0.0;
+    parameter real qout1_h01 = 0.0;
+    parameter real qout1_h02 = 0.0;
+    parameter real qout1_h03 = 0.0;
+    parameter real qout1_h04 = 0.0;
+    parameter real qout1_h05 = 0.0;
+    parameter real qout1_h06 = 0.0;
+    parameter real qout1_h07 = 0.0;
+    parameter real qout1_h08 = 0.0;
+    parameter real qout1_h09 = 0.0;
+    parameter real qout1_h10 = 0.0;
+    parameter real qout1_h11 = 0.0;
+    parameter real qout1_h12 = 0.0;
+    parameter real qout1_h13 = 0.0;
+    parameter real qout1_h14 = 0.0;
+    parameter real qout1_h15 = 0.0;
+    parameter real qout1_h16 = 0.0;
+    parameter real qout1_h17 = 0.0;
+    parameter real qout1_h18 = 0.0;
+    parameter real qout1_h19 = 0.0;
+    parameter real qout1_h20 = 0.0;
+    parameter real qout1_h21 = 0.0;
+    parameter real qout1_h22 = 0.0;
+    parameter real qout1_h23 = 0.0;
+    parameter real qout1_h24 = 0.0;
+    parameter real qout1_h25 = 0.0;
+    parameter real qout1_h26 = 0.0;
+    parameter real qout1_h27 = 0.0;
+    parameter real qout1_h28 = 0.0;
+    parameter real qout1_h29 = 0.0;
+    parameter real qout1_h30 = 0.0;
+    parameter real qout1_h31 = 0.0;
+    parameter real qout2_b = 0.0;
+    parameter real qout2_x00 = 0.0;
+    parameter real qout2_x01 = 0.0;
+    parameter real qout2_x02 = 0.0;
+    parameter real qout2_x03 = 0.0;
+    parameter real qout2_h00 = 0.0;
+    parameter real qout2_h01 = 0.0;
+    parameter real qout2_h02 = 0.0;
+    parameter real qout2_h03 = 0.0;
+    parameter real qout2_h04 = 0.0;
+    parameter real qout2_h05 = 0.0;
+    parameter real qout2_h06 = 0.0;
+    parameter real qout2_h07 = 0.0;
+    parameter real qout2_h08 = 0.0;
+    parameter real qout2_h09 = 0.0;
+    parameter real qout2_h10 = 0.0;
+    parameter real qout2_h11 = 0.0;
+    parameter real qout2_h12 = 0.0;
+    parameter real qout2_h13 = 0.0;
+    parameter real qout2_h14 = 0.0;
+    parameter real qout2_h15 = 0.0;
+    parameter real qout2_h16 = 0.0;
+    parameter real qout2_h17 = 0.0;
+    parameter real qout2_h18 = 0.0;
+    parameter real qout2_h19 = 0.0;
+    parameter real qout2_h20 = 0.0;
+    parameter real qout2_h21 = 0.0;
+    parameter real qout2_h22 = 0.0;
+    parameter real qout2_h23 = 0.0;
+    parameter real qout2_h24 = 0.0;
+    parameter real qout2_h25 = 0.0;
+    parameter real qout2_h26 = 0.0;
+    parameter real qout2_h27 = 0.0;
+    parameter real qout2_h28 = 0.0;
+    parameter real qout2_h29 = 0.0;
+    parameter real qout2_h30 = 0.0;
+    parameter real qout2_h31 = 0.0;
+    parameter real cback0 = 0.0;
+    parameter real cback1 = 0.0;
+    parameter real cback2 = 0.0;
+    parameter real cback3 = 0.0;
+    parameter real vref = 0.6;
+    parameter real log_offset = 0.0;
+    parameter real log_scale = 0.0;
+    parameter real log_limit = 0.0;
+    parameter real qscale = 0.0;
+
+    real xgd, xgs, xd, xs;
+    real log_response, log_g, excess, conductance, idc;
+    real qgd_norm, qgs_norm, qd_norm, qgd, qgs, qd, qb;
+    real ia_00;
+    real ia_01;
+    real ia_02;
+    real ia_03;
+    real ia_04;
+    real ia_05;
+    real ia_06;
+    real ia_07;
+    real ia_08;
+    real ia_09;
+    real ia_10;
+    real ia_11;
+    real ia_12;
+    real ia_13;
+    real ia_14;
+    real ia_15;
+    real ia_16;
+    real ia_17;
+    real ia_18;
+    real ia_19;
+    real ia_20;
+    real ia_21;
+    real ia_22;
+    real ia_23;
+    real ia_24;
+    real ia_25;
+    real ia_26;
+    real ia_27;
+    real ib_00;
+    real ib_01;
+    real ib_02;
+    real ib_03;
+    real ib_04;
+    real ib_05;
+    real ib_06;
+    real ib_07;
+    real ib_08;
+    real ib_09;
+    real ib_10;
+    real ib_11;
+    real ib_12;
+    real ib_13;
+    real ib_14;
+    real ib_15;
+    real ib_16;
+    real ib_17;
+    real ib_18;
+    real ib_19;
+    real ib_20;
+    real ib_21;
+    real ib_22;
+    real ib_23;
+    real ib_24;
+    real ib_25;
+    real ib_26;
+    real ib_27;
+    real qa_00;
+    real qa_01;
+    real qa_02;
+    real qa_03;
+    real qa_04;
+    real qa_05;
+    real qa_06;
+    real qa_07;
+    real qa_08;
+    real qa_09;
+    real qa_10;
+    real qa_11;
+    real qa_12;
+    real qa_13;
+    real qa_14;
+    real qa_15;
+    real qa_16;
+    real qa_17;
+    real qa_18;
+    real qa_19;
+    real qa_20;
+    real qa_21;
+    real qa_22;
+    real qa_23;
+    real qa_24;
+    real qa_25;
+    real qa_26;
+    real qa_27;
+    real qa_28;
+    real qa_29;
+    real qa_30;
+    real qa_31;
+    real qb_00;
+    real qb_01;
+    real qb_02;
+    real qb_03;
+    real qb_04;
+    real qb_05;
+    real qb_06;
+    real qb_07;
+    real qb_08;
+    real qb_09;
+    real qb_10;
+    real qb_11;
+    real qb_12;
+    real qb_13;
+    real qb_14;
+    real qb_15;
+    real qb_16;
+    real qb_17;
+    real qb_18;
+    real qb_19;
+    real qb_20;
+    real qb_21;
+    real qb_22;
+    real qb_23;
+    real qb_24;
+    real qb_25;
+    real qb_26;
+    real qb_27;
+    real qb_28;
+    real qb_29;
+    real qb_30;
+    real qb_31;
+
+    analog begin
+        xgd = V(gd,b) / vref;
+        xgs = V(gs,b) / vref;
+        xd = V(d,b) / vref;
+        xs = V(s,b) / vref;
+
+        // Smooth conductance and charge functions.
+        ia_00 = tanh(ia_00_b
+            + ia_00_w00 * xgd
+            + ia_00_w01 * xgs
+            + ia_00_w02 * xd
+            + ia_00_w03 * xs);
+        ia_01 = tanh(ia_01_b
+            + ia_01_w00 * xgd
+            + ia_01_w01 * xgs
+            + ia_01_w02 * xd
+            + ia_01_w03 * xs);
+        ia_02 = tanh(ia_02_b
+            + ia_02_w00 * xgd
+            + ia_02_w01 * xgs
+            + ia_02_w02 * xd
+            + ia_02_w03 * xs);
+        ia_03 = tanh(ia_03_b
+            + ia_03_w00 * xgd
+            + ia_03_w01 * xgs
+            + ia_03_w02 * xd
+            + ia_03_w03 * xs);
+        ia_04 = tanh(ia_04_b
+            + ia_04_w00 * xgd
+            + ia_04_w01 * xgs
+            + ia_04_w02 * xd
+            + ia_04_w03 * xs);
+        ia_05 = tanh(ia_05_b
+            + ia_05_w00 * xgd
+            + ia_05_w01 * xgs
+            + ia_05_w02 * xd
+            + ia_05_w03 * xs);
+        ia_06 = tanh(ia_06_b
+            + ia_06_w00 * xgd
+            + ia_06_w01 * xgs
+            + ia_06_w02 * xd
+            + ia_06_w03 * xs);
+        ia_07 = tanh(ia_07_b
+            + ia_07_w00 * xgd
+            + ia_07_w01 * xgs
+            + ia_07_w02 * xd
+            + ia_07_w03 * xs);
+        ia_08 = tanh(ia_08_b
+            + ia_08_w00 * xgd
+            + ia_08_w01 * xgs
+            + ia_08_w02 * xd
+            + ia_08_w03 * xs);
+        ia_09 = tanh(ia_09_b
+            + ia_09_w00 * xgd
+            + ia_09_w01 * xgs
+            + ia_09_w02 * xd
+            + ia_09_w03 * xs);
+        ia_10 = tanh(ia_10_b
+            + ia_10_w00 * xgd
+            + ia_10_w01 * xgs
+            + ia_10_w02 * xd
+            + ia_10_w03 * xs);
+        ia_11 = tanh(ia_11_b
+            + ia_11_w00 * xgd
+            + ia_11_w01 * xgs
+            + ia_11_w02 * xd
+            + ia_11_w03 * xs);
+        ia_12 = tanh(ia_12_b
+            + ia_12_w00 * xgd
+            + ia_12_w01 * xgs
+            + ia_12_w02 * xd
+            + ia_12_w03 * xs);
+        ia_13 = tanh(ia_13_b
+            + ia_13_w00 * xgd
+            + ia_13_w01 * xgs
+            + ia_13_w02 * xd
+            + ia_13_w03 * xs);
+        ia_14 = tanh(ia_14_b
+            + ia_14_w00 * xgd
+            + ia_14_w01 * xgs
+            + ia_14_w02 * xd
+            + ia_14_w03 * xs);
+        ia_15 = tanh(ia_15_b
+            + ia_15_w00 * xgd
+            + ia_15_w01 * xgs
+            + ia_15_w02 * xd
+            + ia_15_w03 * xs);
+        ia_16 = tanh(ia_16_b
+            + ia_16_w00 * xgd
+            + ia_16_w01 * xgs
+            + ia_16_w02 * xd
+            + ia_16_w03 * xs);
+        ia_17 = tanh(ia_17_b
+            + ia_17_w00 * xgd
+            + ia_17_w01 * xgs
+            + ia_17_w02 * xd
+            + ia_17_w03 * xs);
+        ia_18 = tanh(ia_18_b
+            + ia_18_w00 * xgd
+            + ia_18_w01 * xgs
+            + ia_18_w02 * xd
+            + ia_18_w03 * xs);
+        ia_19 = tanh(ia_19_b
+            + ia_19_w00 * xgd
+            + ia_19_w01 * xgs
+            + ia_19_w02 * xd
+            + ia_19_w03 * xs);
+        ia_20 = tanh(ia_20_b
+            + ia_20_w00 * xgd
+            + ia_20_w01 * xgs
+            + ia_20_w02 * xd
+            + ia_20_w03 * xs);
+        ia_21 = tanh(ia_21_b
+            + ia_21_w00 * xgd
+            + ia_21_w01 * xgs
+            + ia_21_w02 * xd
+            + ia_21_w03 * xs);
+        ia_22 = tanh(ia_22_b
+            + ia_22_w00 * xgd
+            + ia_22_w01 * xgs
+            + ia_22_w02 * xd
+            + ia_22_w03 * xs);
+        ia_23 = tanh(ia_23_b
+            + ia_23_w00 * xgd
+            + ia_23_w01 * xgs
+            + ia_23_w02 * xd
+            + ia_23_w03 * xs);
+        ia_24 = tanh(ia_24_b
+            + ia_24_w00 * xgd
+            + ia_24_w01 * xgs
+            + ia_24_w02 * xd
+            + ia_24_w03 * xs);
+        ia_25 = tanh(ia_25_b
+            + ia_25_w00 * xgd
+            + ia_25_w01 * xgs
+            + ia_25_w02 * xd
+            + ia_25_w03 * xs);
+        ia_26 = tanh(ia_26_b
+            + ia_26_w00 * xgd
+            + ia_26_w01 * xgs
+            + ia_26_w02 * xd
+            + ia_26_w03 * xs);
+        ia_27 = tanh(ia_27_b
+            + ia_27_w00 * xgd
+            + ia_27_w01 * xgs
+            + ia_27_w02 * xd
+            + ia_27_w03 * xs);
+        ib_00 = tanh(ib_00_b
+            + ib_00_w00 * ia_00
+            + ib_00_w01 * ia_01
+            + ib_00_w02 * ia_02
+            + ib_00_w03 * ia_03
+            + ib_00_w04 * ia_04
+            + ib_00_w05 * ia_05
+            + ib_00_w06 * ia_06
+            + ib_00_w07 * ia_07
+            + ib_00_w08 * ia_08
+            + ib_00_w09 * ia_09
+            + ib_00_w10 * ia_10
+            + ib_00_w11 * ia_11
+            + ib_00_w12 * ia_12
+            + ib_00_w13 * ia_13
+            + ib_00_w14 * ia_14
+            + ib_00_w15 * ia_15
+            + ib_00_w16 * ia_16
+            + ib_00_w17 * ia_17
+            + ib_00_w18 * ia_18
+            + ib_00_w19 * ia_19
+            + ib_00_w20 * ia_20
+            + ib_00_w21 * ia_21
+            + ib_00_w22 * ia_22
+            + ib_00_w23 * ia_23
+            + ib_00_w24 * ia_24
+            + ib_00_w25 * ia_25
+            + ib_00_w26 * ia_26
+            + ib_00_w27 * ia_27);
+        ib_01 = tanh(ib_01_b
+            + ib_01_w00 * ia_00
+            + ib_01_w01 * ia_01
+            + ib_01_w02 * ia_02
+            + ib_01_w03 * ia_03
+            + ib_01_w04 * ia_04
+            + ib_01_w05 * ia_05
+            + ib_01_w06 * ia_06
+            + ib_01_w07 * ia_07
+            + ib_01_w08 * ia_08
+            + ib_01_w09 * ia_09
+            + ib_01_w10 * ia_10
+            + ib_01_w11 * ia_11
+            + ib_01_w12 * ia_12
+            + ib_01_w13 * ia_13
+            + ib_01_w14 * ia_14
+            + ib_01_w15 * ia_15
+            + ib_01_w16 * ia_16
+            + ib_01_w17 * ia_17
+            + ib_01_w18 * ia_18
+            + ib_01_w19 * ia_19
+            + ib_01_w20 * ia_20
+            + ib_01_w21 * ia_21
+            + ib_01_w22 * ia_22
+            + ib_01_w23 * ia_23
+            + ib_01_w24 * ia_24
+            + ib_01_w25 * ia_25
+            + ib_01_w26 * ia_26
+            + ib_01_w27 * ia_27);
+        ib_02 = tanh(ib_02_b
+            + ib_02_w00 * ia_00
+            + ib_02_w01 * ia_01
+            + ib_02_w02 * ia_02
+            + ib_02_w03 * ia_03
+            + ib_02_w04 * ia_04
+            + ib_02_w05 * ia_05
+            + ib_02_w06 * ia_06
+            + ib_02_w07 * ia_07
+            + ib_02_w08 * ia_08
+            + ib_02_w09 * ia_09
+            + ib_02_w10 * ia_10
+            + ib_02_w11 * ia_11
+            + ib_02_w12 * ia_12
+            + ib_02_w13 * ia_13
+            + ib_02_w14 * ia_14
+            + ib_02_w15 * ia_15
+            + ib_02_w16 * ia_16
+            + ib_02_w17 * ia_17
+            + ib_02_w18 * ia_18
+            + ib_02_w19 * ia_19
+            + ib_02_w20 * ia_20
+            + ib_02_w21 * ia_21
+            + ib_02_w22 * ia_22
+            + ib_02_w23 * ia_23
+            + ib_02_w24 * ia_24
+            + ib_02_w25 * ia_25
+            + ib_02_w26 * ia_26
+            + ib_02_w27 * ia_27);
+        ib_03 = tanh(ib_03_b
+            + ib_03_w00 * ia_00
+            + ib_03_w01 * ia_01
+            + ib_03_w02 * ia_02
+            + ib_03_w03 * ia_03
+            + ib_03_w04 * ia_04
+            + ib_03_w05 * ia_05
+            + ib_03_w06 * ia_06
+            + ib_03_w07 * ia_07
+            + ib_03_w08 * ia_08
+            + ib_03_w09 * ia_09
+            + ib_03_w10 * ia_10
+            + ib_03_w11 * ia_11
+            + ib_03_w12 * ia_12
+            + ib_03_w13 * ia_13
+            + ib_03_w14 * ia_14
+            + ib_03_w15 * ia_15
+            + ib_03_w16 * ia_16
+            + ib_03_w17 * ia_17
+            + ib_03_w18 * ia_18
+            + ib_03_w19 * ia_19
+            + ib_03_w20 * ia_20
+            + ib_03_w21 * ia_21
+            + ib_03_w22 * ia_22
+            + ib_03_w23 * ia_23
+            + ib_03_w24 * ia_24
+            + ib_03_w25 * ia_25
+            + ib_03_w26 * ia_26
+            + ib_03_w27 * ia_27);
+        ib_04 = tanh(ib_04_b
+            + ib_04_w00 * ia_00
+            + ib_04_w01 * ia_01
+            + ib_04_w02 * ia_02
+            + ib_04_w03 * ia_03
+            + ib_04_w04 * ia_04
+            + ib_04_w05 * ia_05
+            + ib_04_w06 * ia_06
+            + ib_04_w07 * ia_07
+            + ib_04_w08 * ia_08
+            + ib_04_w09 * ia_09
+            + ib_04_w10 * ia_10
+            + ib_04_w11 * ia_11
+            + ib_04_w12 * ia_12
+            + ib_04_w13 * ia_13
+            + ib_04_w14 * ia_14
+            + ib_04_w15 * ia_15
+            + ib_04_w16 * ia_16
+            + ib_04_w17 * ia_17
+            + ib_04_w18 * ia_18
+            + ib_04_w19 * ia_19
+            + ib_04_w20 * ia_20
+            + ib_04_w21 * ia_21
+            + ib_04_w22 * ia_22
+            + ib_04_w23 * ia_23
+            + ib_04_w24 * ia_24
+            + ib_04_w25 * ia_25
+            + ib_04_w26 * ia_26
+            + ib_04_w27 * ia_27);
+        ib_05 = tanh(ib_05_b
+            + ib_05_w00 * ia_00
+            + ib_05_w01 * ia_01
+            + ib_05_w02 * ia_02
+            + ib_05_w03 * ia_03
+            + ib_05_w04 * ia_04
+            + ib_05_w05 * ia_05
+            + ib_05_w06 * ia_06
+            + ib_05_w07 * ia_07
+            + ib_05_w08 * ia_08
+            + ib_05_w09 * ia_09
+            + ib_05_w10 * ia_10
+            + ib_05_w11 * ia_11
+            + ib_05_w12 * ia_12
+            + ib_05_w13 * ia_13
+            + ib_05_w14 * ia_14
+            + ib_05_w15 * ia_15
+            + ib_05_w16 * ia_16
+            + ib_05_w17 * ia_17
+            + ib_05_w18 * ia_18
+            + ib_05_w19 * ia_19
+            + ib_05_w20 * ia_20
+            + ib_05_w21 * ia_21
+            + ib_05_w22 * ia_22
+            + ib_05_w23 * ia_23
+            + ib_05_w24 * ia_24
+            + ib_05_w25 * ia_25
+            + ib_05_w26 * ia_26
+            + ib_05_w27 * ia_27);
+        ib_06 = tanh(ib_06_b
+            + ib_06_w00 * ia_00
+            + ib_06_w01 * ia_01
+            + ib_06_w02 * ia_02
+            + ib_06_w03 * ia_03
+            + ib_06_w04 * ia_04
+            + ib_06_w05 * ia_05
+            + ib_06_w06 * ia_06
+            + ib_06_w07 * ia_07
+            + ib_06_w08 * ia_08
+            + ib_06_w09 * ia_09
+            + ib_06_w10 * ia_10
+            + ib_06_w11 * ia_11
+            + ib_06_w12 * ia_12
+            + ib_06_w13 * ia_13
+            + ib_06_w14 * ia_14
+            + ib_06_w15 * ia_15
+            + ib_06_w16 * ia_16
+            + ib_06_w17 * ia_17
+            + ib_06_w18 * ia_18
+            + ib_06_w19 * ia_19
+            + ib_06_w20 * ia_20
+            + ib_06_w21 * ia_21
+            + ib_06_w22 * ia_22
+            + ib_06_w23 * ia_23
+            + ib_06_w24 * ia_24
+            + ib_06_w25 * ia_25
+            + ib_06_w26 * ia_26
+            + ib_06_w27 * ia_27);
+        ib_07 = tanh(ib_07_b
+            + ib_07_w00 * ia_00
+            + ib_07_w01 * ia_01
+            + ib_07_w02 * ia_02
+            + ib_07_w03 * ia_03
+            + ib_07_w04 * ia_04
+            + ib_07_w05 * ia_05
+            + ib_07_w06 * ia_06
+            + ib_07_w07 * ia_07
+            + ib_07_w08 * ia_08
+            + ib_07_w09 * ia_09
+            + ib_07_w10 * ia_10
+            + ib_07_w11 * ia_11
+            + ib_07_w12 * ia_12
+            + ib_07_w13 * ia_13
+            + ib_07_w14 * ia_14
+            + ib_07_w15 * ia_15
+            + ib_07_w16 * ia_16
+            + ib_07_w17 * ia_17
+            + ib_07_w18 * ia_18
+            + ib_07_w19 * ia_19
+            + ib_07_w20 * ia_20
+            + ib_07_w21 * ia_21
+            + ib_07_w22 * ia_22
+            + ib_07_w23 * ia_23
+            + ib_07_w24 * ia_24
+            + ib_07_w25 * ia_25
+            + ib_07_w26 * ia_26
+            + ib_07_w27 * ia_27);
+        ib_08 = tanh(ib_08_b
+            + ib_08_w00 * ia_00
+            + ib_08_w01 * ia_01
+            + ib_08_w02 * ia_02
+            + ib_08_w03 * ia_03
+            + ib_08_w04 * ia_04
+            + ib_08_w05 * ia_05
+            + ib_08_w06 * ia_06
+            + ib_08_w07 * ia_07
+            + ib_08_w08 * ia_08
+            + ib_08_w09 * ia_09
+            + ib_08_w10 * ia_10
+            + ib_08_w11 * ia_11
+            + ib_08_w12 * ia_12
+            + ib_08_w13 * ia_13
+            + ib_08_w14 * ia_14
+            + ib_08_w15 * ia_15
+            + ib_08_w16 * ia_16
+            + ib_08_w17 * ia_17
+            + ib_08_w18 * ia_18
+            + ib_08_w19 * ia_19
+            + ib_08_w20 * ia_20
+            + ib_08_w21 * ia_21
+            + ib_08_w22 * ia_22
+            + ib_08_w23 * ia_23
+            + ib_08_w24 * ia_24
+            + ib_08_w25 * ia_25
+            + ib_08_w26 * ia_26
+            + ib_08_w27 * ia_27);
+        ib_09 = tanh(ib_09_b
+            + ib_09_w00 * ia_00
+            + ib_09_w01 * ia_01
+            + ib_09_w02 * ia_02
+            + ib_09_w03 * ia_03
+            + ib_09_w04 * ia_04
+            + ib_09_w05 * ia_05
+            + ib_09_w06 * ia_06
+            + ib_09_w07 * ia_07
+            + ib_09_w08 * ia_08
+            + ib_09_w09 * ia_09
+            + ib_09_w10 * ia_10
+            + ib_09_w11 * ia_11
+            + ib_09_w12 * ia_12
+            + ib_09_w13 * ia_13
+            + ib_09_w14 * ia_14
+            + ib_09_w15 * ia_15
+            + ib_09_w16 * ia_16
+            + ib_09_w17 * ia_17
+            + ib_09_w18 * ia_18
+            + ib_09_w19 * ia_19
+            + ib_09_w20 * ia_20
+            + ib_09_w21 * ia_21
+            + ib_09_w22 * ia_22
+            + ib_09_w23 * ia_23
+            + ib_09_w24 * ia_24
+            + ib_09_w25 * ia_25
+            + ib_09_w26 * ia_26
+            + ib_09_w27 * ia_27);
+        ib_10 = tanh(ib_10_b
+            + ib_10_w00 * ia_00
+            + ib_10_w01 * ia_01
+            + ib_10_w02 * ia_02
+            + ib_10_w03 * ia_03
+            + ib_10_w04 * ia_04
+            + ib_10_w05 * ia_05
+            + ib_10_w06 * ia_06
+            + ib_10_w07 * ia_07
+            + ib_10_w08 * ia_08
+            + ib_10_w09 * ia_09
+            + ib_10_w10 * ia_10
+            + ib_10_w11 * ia_11
+            + ib_10_w12 * ia_12
+            + ib_10_w13 * ia_13
+            + ib_10_w14 * ia_14
+            + ib_10_w15 * ia_15
+            + ib_10_w16 * ia_16
+            + ib_10_w17 * ia_17
+            + ib_10_w18 * ia_18
+            + ib_10_w19 * ia_19
+            + ib_10_w20 * ia_20
+            + ib_10_w21 * ia_21
+            + ib_10_w22 * ia_22
+            + ib_10_w23 * ia_23
+            + ib_10_w24 * ia_24
+            + ib_10_w25 * ia_25
+            + ib_10_w26 * ia_26
+            + ib_10_w27 * ia_27);
+        ib_11 = tanh(ib_11_b
+            + ib_11_w00 * ia_00
+            + ib_11_w01 * ia_01
+            + ib_11_w02 * ia_02
+            + ib_11_w03 * ia_03
+            + ib_11_w04 * ia_04
+            + ib_11_w05 * ia_05
+            + ib_11_w06 * ia_06
+            + ib_11_w07 * ia_07
+            + ib_11_w08 * ia_08
+            + ib_11_w09 * ia_09
+            + ib_11_w10 * ia_10
+            + ib_11_w11 * ia_11
+            + ib_11_w12 * ia_12
+            + ib_11_w13 * ia_13
+            + ib_11_w14 * ia_14
+            + ib_11_w15 * ia_15
+            + ib_11_w16 * ia_16
+            + ib_11_w17 * ia_17
+            + ib_11_w18 * ia_18
+            + ib_11_w19 * ia_19
+            + ib_11_w20 * ia_20
+            + ib_11_w21 * ia_21
+            + ib_11_w22 * ia_22
+            + ib_11_w23 * ia_23
+            + ib_11_w24 * ia_24
+            + ib_11_w25 * ia_25
+            + ib_11_w26 * ia_26
+            + ib_11_w27 * ia_27);
+        ib_12 = tanh(ib_12_b
+            + ib_12_w00 * ia_00
+            + ib_12_w01 * ia_01
+            + ib_12_w02 * ia_02
+            + ib_12_w03 * ia_03
+            + ib_12_w04 * ia_04
+            + ib_12_w05 * ia_05
+            + ib_12_w06 * ia_06
+            + ib_12_w07 * ia_07
+            + ib_12_w08 * ia_08
+            + ib_12_w09 * ia_09
+            + ib_12_w10 * ia_10
+            + ib_12_w11 * ia_11
+            + ib_12_w12 * ia_12
+            + ib_12_w13 * ia_13
+            + ib_12_w14 * ia_14
+            + ib_12_w15 * ia_15
+            + ib_12_w16 * ia_16
+            + ib_12_w17 * ia_17
+            + ib_12_w18 * ia_18
+            + ib_12_w19 * ia_19
+            + ib_12_w20 * ia_20
+            + ib_12_w21 * ia_21
+            + ib_12_w22 * ia_22
+            + ib_12_w23 * ia_23
+            + ib_12_w24 * ia_24
+            + ib_12_w25 * ia_25
+            + ib_12_w26 * ia_26
+            + ib_12_w27 * ia_27);
+        ib_13 = tanh(ib_13_b
+            + ib_13_w00 * ia_00
+            + ib_13_w01 * ia_01
+            + ib_13_w02 * ia_02
+            + ib_13_w03 * ia_03
+            + ib_13_w04 * ia_04
+            + ib_13_w05 * ia_05
+            + ib_13_w06 * ia_06
+            + ib_13_w07 * ia_07
+            + ib_13_w08 * ia_08
+            + ib_13_w09 * ia_09
+            + ib_13_w10 * ia_10
+            + ib_13_w11 * ia_11
+            + ib_13_w12 * ia_12
+            + ib_13_w13 * ia_13
+            + ib_13_w14 * ia_14
+            + ib_13_w15 * ia_15
+            + ib_13_w16 * ia_16
+            + ib_13_w17 * ia_17
+            + ib_13_w18 * ia_18
+            + ib_13_w19 * ia_19
+            + ib_13_w20 * ia_20
+            + ib_13_w21 * ia_21
+            + ib_13_w22 * ia_22
+            + ib_13_w23 * ia_23
+            + ib_13_w24 * ia_24
+            + ib_13_w25 * ia_25
+            + ib_13_w26 * ia_26
+            + ib_13_w27 * ia_27);
+        ib_14 = tanh(ib_14_b
+            + ib_14_w00 * ia_00
+            + ib_14_w01 * ia_01
+            + ib_14_w02 * ia_02
+            + ib_14_w03 * ia_03
+            + ib_14_w04 * ia_04
+            + ib_14_w05 * ia_05
+            + ib_14_w06 * ia_06
+            + ib_14_w07 * ia_07
+            + ib_14_w08 * ia_08
+            + ib_14_w09 * ia_09
+            + ib_14_w10 * ia_10
+            + ib_14_w11 * ia_11
+            + ib_14_w12 * ia_12
+            + ib_14_w13 * ia_13
+            + ib_14_w14 * ia_14
+            + ib_14_w15 * ia_15
+            + ib_14_w16 * ia_16
+            + ib_14_w17 * ia_17
+            + ib_14_w18 * ia_18
+            + ib_14_w19 * ia_19
+            + ib_14_w20 * ia_20
+            + ib_14_w21 * ia_21
+            + ib_14_w22 * ia_22
+            + ib_14_w23 * ia_23
+            + ib_14_w24 * ia_24
+            + ib_14_w25 * ia_25
+            + ib_14_w26 * ia_26
+            + ib_14_w27 * ia_27);
+        ib_15 = tanh(ib_15_b
+            + ib_15_w00 * ia_00
+            + ib_15_w01 * ia_01
+            + ib_15_w02 * ia_02
+            + ib_15_w03 * ia_03
+            + ib_15_w04 * ia_04
+            + ib_15_w05 * ia_05
+            + ib_15_w06 * ia_06
+            + ib_15_w07 * ia_07
+            + ib_15_w08 * ia_08
+            + ib_15_w09 * ia_09
+            + ib_15_w10 * ia_10
+            + ib_15_w11 * ia_11
+            + ib_15_w12 * ia_12
+            + ib_15_w13 * ia_13
+            + ib_15_w14 * ia_14
+            + ib_15_w15 * ia_15
+            + ib_15_w16 * ia_16
+            + ib_15_w17 * ia_17
+            + ib_15_w18 * ia_18
+            + ib_15_w19 * ia_19
+            + ib_15_w20 * ia_20
+            + ib_15_w21 * ia_21
+            + ib_15_w22 * ia_22
+            + ib_15_w23 * ia_23
+            + ib_15_w24 * ia_24
+            + ib_15_w25 * ia_25
+            + ib_15_w26 * ia_26
+            + ib_15_w27 * ia_27);
+        ib_16 = tanh(ib_16_b
+            + ib_16_w00 * ia_00
+            + ib_16_w01 * ia_01
+            + ib_16_w02 * ia_02
+            + ib_16_w03 * ia_03
+            + ib_16_w04 * ia_04
+            + ib_16_w05 * ia_05
+            + ib_16_w06 * ia_06
+            + ib_16_w07 * ia_07
+            + ib_16_w08 * ia_08
+            + ib_16_w09 * ia_09
+            + ib_16_w10 * ia_10
+            + ib_16_w11 * ia_11
+            + ib_16_w12 * ia_12
+            + ib_16_w13 * ia_13
+            + ib_16_w14 * ia_14
+            + ib_16_w15 * ia_15
+            + ib_16_w16 * ia_16
+            + ib_16_w17 * ia_17
+            + ib_16_w18 * ia_18
+            + ib_16_w19 * ia_19
+            + ib_16_w20 * ia_20
+            + ib_16_w21 * ia_21
+            + ib_16_w22 * ia_22
+            + ib_16_w23 * ia_23
+            + ib_16_w24 * ia_24
+            + ib_16_w25 * ia_25
+            + ib_16_w26 * ia_26
+            + ib_16_w27 * ia_27);
+        ib_17 = tanh(ib_17_b
+            + ib_17_w00 * ia_00
+            + ib_17_w01 * ia_01
+            + ib_17_w02 * ia_02
+            + ib_17_w03 * ia_03
+            + ib_17_w04 * ia_04
+            + ib_17_w05 * ia_05
+            + ib_17_w06 * ia_06
+            + ib_17_w07 * ia_07
+            + ib_17_w08 * ia_08
+            + ib_17_w09 * ia_09
+            + ib_17_w10 * ia_10
+            + ib_17_w11 * ia_11
+            + ib_17_w12 * ia_12
+            + ib_17_w13 * ia_13
+            + ib_17_w14 * ia_14
+            + ib_17_w15 * ia_15
+            + ib_17_w16 * ia_16
+            + ib_17_w17 * ia_17
+            + ib_17_w18 * ia_18
+            + ib_17_w19 * ia_19
+            + ib_17_w20 * ia_20
+            + ib_17_w21 * ia_21
+            + ib_17_w22 * ia_22
+            + ib_17_w23 * ia_23
+            + ib_17_w24 * ia_24
+            + ib_17_w25 * ia_25
+            + ib_17_w26 * ia_26
+            + ib_17_w27 * ia_27);
+        ib_18 = tanh(ib_18_b
+            + ib_18_w00 * ia_00
+            + ib_18_w01 * ia_01
+            + ib_18_w02 * ia_02
+            + ib_18_w03 * ia_03
+            + ib_18_w04 * ia_04
+            + ib_18_w05 * ia_05
+            + ib_18_w06 * ia_06
+            + ib_18_w07 * ia_07
+            + ib_18_w08 * ia_08
+            + ib_18_w09 * ia_09
+            + ib_18_w10 * ia_10
+            + ib_18_w11 * ia_11
+            + ib_18_w12 * ia_12
+            + ib_18_w13 * ia_13
+            + ib_18_w14 * ia_14
+            + ib_18_w15 * ia_15
+            + ib_18_w16 * ia_16
+            + ib_18_w17 * ia_17
+            + ib_18_w18 * ia_18
+            + ib_18_w19 * ia_19
+            + ib_18_w20 * ia_20
+            + ib_18_w21 * ia_21
+            + ib_18_w22 * ia_22
+            + ib_18_w23 * ia_23
+            + ib_18_w24 * ia_24
+            + ib_18_w25 * ia_25
+            + ib_18_w26 * ia_26
+            + ib_18_w27 * ia_27);
+        ib_19 = tanh(ib_19_b
+            + ib_19_w00 * ia_00
+            + ib_19_w01 * ia_01
+            + ib_19_w02 * ia_02
+            + ib_19_w03 * ia_03
+            + ib_19_w04 * ia_04
+            + ib_19_w05 * ia_05
+            + ib_19_w06 * ia_06
+            + ib_19_w07 * ia_07
+            + ib_19_w08 * ia_08
+            + ib_19_w09 * ia_09
+            + ib_19_w10 * ia_10
+            + ib_19_w11 * ia_11
+            + ib_19_w12 * ia_12
+            + ib_19_w13 * ia_13
+            + ib_19_w14 * ia_14
+            + ib_19_w15 * ia_15
+            + ib_19_w16 * ia_16
+            + ib_19_w17 * ia_17
+            + ib_19_w18 * ia_18
+            + ib_19_w19 * ia_19
+            + ib_19_w20 * ia_20
+            + ib_19_w21 * ia_21
+            + ib_19_w22 * ia_22
+            + ib_19_w23 * ia_23
+            + ib_19_w24 * ia_24
+            + ib_19_w25 * ia_25
+            + ib_19_w26 * ia_26
+            + ib_19_w27 * ia_27);
+        ib_20 = tanh(ib_20_b
+            + ib_20_w00 * ia_00
+            + ib_20_w01 * ia_01
+            + ib_20_w02 * ia_02
+            + ib_20_w03 * ia_03
+            + ib_20_w04 * ia_04
+            + ib_20_w05 * ia_05
+            + ib_20_w06 * ia_06
+            + ib_20_w07 * ia_07
+            + ib_20_w08 * ia_08
+            + ib_20_w09 * ia_09
+            + ib_20_w10 * ia_10
+            + ib_20_w11 * ia_11
+            + ib_20_w12 * ia_12
+            + ib_20_w13 * ia_13
+            + ib_20_w14 * ia_14
+            + ib_20_w15 * ia_15
+            + ib_20_w16 * ia_16
+            + ib_20_w17 * ia_17
+            + ib_20_w18 * ia_18
+            + ib_20_w19 * ia_19
+            + ib_20_w20 * ia_20
+            + ib_20_w21 * ia_21
+            + ib_20_w22 * ia_22
+            + ib_20_w23 * ia_23
+            + ib_20_w24 * ia_24
+            + ib_20_w25 * ia_25
+            + ib_20_w26 * ia_26
+            + ib_20_w27 * ia_27);
+        ib_21 = tanh(ib_21_b
+            + ib_21_w00 * ia_00
+            + ib_21_w01 * ia_01
+            + ib_21_w02 * ia_02
+            + ib_21_w03 * ia_03
+            + ib_21_w04 * ia_04
+            + ib_21_w05 * ia_05
+            + ib_21_w06 * ia_06
+            + ib_21_w07 * ia_07
+            + ib_21_w08 * ia_08
+            + ib_21_w09 * ia_09
+            + ib_21_w10 * ia_10
+            + ib_21_w11 * ia_11
+            + ib_21_w12 * ia_12
+            + ib_21_w13 * ia_13
+            + ib_21_w14 * ia_14
+            + ib_21_w15 * ia_15
+            + ib_21_w16 * ia_16
+            + ib_21_w17 * ia_17
+            + ib_21_w18 * ia_18
+            + ib_21_w19 * ia_19
+            + ib_21_w20 * ia_20
+            + ib_21_w21 * ia_21
+            + ib_21_w22 * ia_22
+            + ib_21_w23 * ia_23
+            + ib_21_w24 * ia_24
+            + ib_21_w25 * ia_25
+            + ib_21_w26 * ia_26
+            + ib_21_w27 * ia_27);
+        ib_22 = tanh(ib_22_b
+            + ib_22_w00 * ia_00
+            + ib_22_w01 * ia_01
+            + ib_22_w02 * ia_02
+            + ib_22_w03 * ia_03
+            + ib_22_w04 * ia_04
+            + ib_22_w05 * ia_05
+            + ib_22_w06 * ia_06
+            + ib_22_w07 * ia_07
+            + ib_22_w08 * ia_08
+            + ib_22_w09 * ia_09
+            + ib_22_w10 * ia_10
+            + ib_22_w11 * ia_11
+            + ib_22_w12 * ia_12
+            + ib_22_w13 * ia_13
+            + ib_22_w14 * ia_14
+            + ib_22_w15 * ia_15
+            + ib_22_w16 * ia_16
+            + ib_22_w17 * ia_17
+            + ib_22_w18 * ia_18
+            + ib_22_w19 * ia_19
+            + ib_22_w20 * ia_20
+            + ib_22_w21 * ia_21
+            + ib_22_w22 * ia_22
+            + ib_22_w23 * ia_23
+            + ib_22_w24 * ia_24
+            + ib_22_w25 * ia_25
+            + ib_22_w26 * ia_26
+            + ib_22_w27 * ia_27);
+        ib_23 = tanh(ib_23_b
+            + ib_23_w00 * ia_00
+            + ib_23_w01 * ia_01
+            + ib_23_w02 * ia_02
+            + ib_23_w03 * ia_03
+            + ib_23_w04 * ia_04
+            + ib_23_w05 * ia_05
+            + ib_23_w06 * ia_06
+            + ib_23_w07 * ia_07
+            + ib_23_w08 * ia_08
+            + ib_23_w09 * ia_09
+            + ib_23_w10 * ia_10
+            + ib_23_w11 * ia_11
+            + ib_23_w12 * ia_12
+            + ib_23_w13 * ia_13
+            + ib_23_w14 * ia_14
+            + ib_23_w15 * ia_15
+            + ib_23_w16 * ia_16
+            + ib_23_w17 * ia_17
+            + ib_23_w18 * ia_18
+            + ib_23_w19 * ia_19
+            + ib_23_w20 * ia_20
+            + ib_23_w21 * ia_21
+            + ib_23_w22 * ia_22
+            + ib_23_w23 * ia_23
+            + ib_23_w24 * ia_24
+            + ib_23_w25 * ia_25
+            + ib_23_w26 * ia_26
+            + ib_23_w27 * ia_27);
+        ib_24 = tanh(ib_24_b
+            + ib_24_w00 * ia_00
+            + ib_24_w01 * ia_01
+            + ib_24_w02 * ia_02
+            + ib_24_w03 * ia_03
+            + ib_24_w04 * ia_04
+            + ib_24_w05 * ia_05
+            + ib_24_w06 * ia_06
+            + ib_24_w07 * ia_07
+            + ib_24_w08 * ia_08
+            + ib_24_w09 * ia_09
+            + ib_24_w10 * ia_10
+            + ib_24_w11 * ia_11
+            + ib_24_w12 * ia_12
+            + ib_24_w13 * ia_13
+            + ib_24_w14 * ia_14
+            + ib_24_w15 * ia_15
+            + ib_24_w16 * ia_16
+            + ib_24_w17 * ia_17
+            + ib_24_w18 * ia_18
+            + ib_24_w19 * ia_19
+            + ib_24_w20 * ia_20
+            + ib_24_w21 * ia_21
+            + ib_24_w22 * ia_22
+            + ib_24_w23 * ia_23
+            + ib_24_w24 * ia_24
+            + ib_24_w25 * ia_25
+            + ib_24_w26 * ia_26
+            + ib_24_w27 * ia_27);
+        ib_25 = tanh(ib_25_b
+            + ib_25_w00 * ia_00
+            + ib_25_w01 * ia_01
+            + ib_25_w02 * ia_02
+            + ib_25_w03 * ia_03
+            + ib_25_w04 * ia_04
+            + ib_25_w05 * ia_05
+            + ib_25_w06 * ia_06
+            + ib_25_w07 * ia_07
+            + ib_25_w08 * ia_08
+            + ib_25_w09 * ia_09
+            + ib_25_w10 * ia_10
+            + ib_25_w11 * ia_11
+            + ib_25_w12 * ia_12
+            + ib_25_w13 * ia_13
+            + ib_25_w14 * ia_14
+            + ib_25_w15 * ia_15
+            + ib_25_w16 * ia_16
+            + ib_25_w17 * ia_17
+            + ib_25_w18 * ia_18
+            + ib_25_w19 * ia_19
+            + ib_25_w20 * ia_20
+            + ib_25_w21 * ia_21
+            + ib_25_w22 * ia_22
+            + ib_25_w23 * ia_23
+            + ib_25_w24 * ia_24
+            + ib_25_w25 * ia_25
+            + ib_25_w26 * ia_26
+            + ib_25_w27 * ia_27);
+        ib_26 = tanh(ib_26_b
+            + ib_26_w00 * ia_00
+            + ib_26_w01 * ia_01
+            + ib_26_w02 * ia_02
+            + ib_26_w03 * ia_03
+            + ib_26_w04 * ia_04
+            + ib_26_w05 * ia_05
+            + ib_26_w06 * ia_06
+            + ib_26_w07 * ia_07
+            + ib_26_w08 * ia_08
+            + ib_26_w09 * ia_09
+            + ib_26_w10 * ia_10
+            + ib_26_w11 * ia_11
+            + ib_26_w12 * ia_12
+            + ib_26_w13 * ia_13
+            + ib_26_w14 * ia_14
+            + ib_26_w15 * ia_15
+            + ib_26_w16 * ia_16
+            + ib_26_w17 * ia_17
+            + ib_26_w18 * ia_18
+            + ib_26_w19 * ia_19
+            + ib_26_w20 * ia_20
+            + ib_26_w21 * ia_21
+            + ib_26_w22 * ia_22
+            + ib_26_w23 * ia_23
+            + ib_26_w24 * ia_24
+            + ib_26_w25 * ia_25
+            + ib_26_w26 * ia_26
+            + ib_26_w27 * ia_27);
+        ib_27 = tanh(ib_27_b
+            + ib_27_w00 * ia_00
+            + ib_27_w01 * ia_01
+            + ib_27_w02 * ia_02
+            + ib_27_w03 * ia_03
+            + ib_27_w04 * ia_04
+            + ib_27_w05 * ia_05
+            + ib_27_w06 * ia_06
+            + ib_27_w07 * ia_07
+            + ib_27_w08 * ia_08
+            + ib_27_w09 * ia_09
+            + ib_27_w10 * ia_10
+            + ib_27_w11 * ia_11
+            + ib_27_w12 * ia_12
+            + ib_27_w13 * ia_13
+            + ib_27_w14 * ia_14
+            + ib_27_w15 * ia_15
+            + ib_27_w16 * ia_16
+            + ib_27_w17 * ia_17
+            + ib_27_w18 * ia_18
+            + ib_27_w19 * ia_19
+            + ib_27_w20 * ia_20
+            + ib_27_w21 * ia_21
+            + ib_27_w22 * ia_22
+            + ib_27_w23 * ia_23
+            + ib_27_w24 * ia_24
+            + ib_27_w25 * ia_25
+            + ib_27_w26 * ia_26
+            + ib_27_w27 * ia_27);
+        log_response = iout0_b
+            + iout0_x00 * xgd
+            + iout0_x01 * xgs
+            + iout0_x02 * xd
+            + iout0_x03 * xs
+            + iout0_h00 * ib_00
+            + iout0_h01 * ib_01
+            + iout0_h02 * ib_02
+            + iout0_h03 * ib_03
+            + iout0_h04 * ib_04
+            + iout0_h05 * ib_05
+            + iout0_h06 * ib_06
+            + iout0_h07 * ib_07
+            + iout0_h08 * ib_08
+            + iout0_h09 * ib_09
+            + iout0_h10 * ib_10
+            + iout0_h11 * ib_11
+            + iout0_h12 * ib_12
+            + iout0_h13 * ib_13
+            + iout0_h14 * ib_14
+            + iout0_h15 * ib_15
+            + iout0_h16 * ib_16
+            + iout0_h17 * ib_17
+            + iout0_h18 * ib_18
+            + iout0_h19 * ib_19
+            + iout0_h20 * ib_20
+            + iout0_h21 * ib_21
+            + iout0_h22 * ib_22
+            + iout0_h23 * ib_23
+            + iout0_h24 * ib_24
+            + iout0_h25 * ib_25
+            + iout0_h26 * ib_26
+            + iout0_h27 * ib_27;
+        qa_00 = tanh(qa_00_b
+            + qa_00_w00 * xgd
+            + qa_00_w01 * xgs
+            + qa_00_w02 * xd
+            + qa_00_w03 * xs);
+        qa_01 = tanh(qa_01_b
+            + qa_01_w00 * xgd
+            + qa_01_w01 * xgs
+            + qa_01_w02 * xd
+            + qa_01_w03 * xs);
+        qa_02 = tanh(qa_02_b
+            + qa_02_w00 * xgd
+            + qa_02_w01 * xgs
+            + qa_02_w02 * xd
+            + qa_02_w03 * xs);
+        qa_03 = tanh(qa_03_b
+            + qa_03_w00 * xgd
+            + qa_03_w01 * xgs
+            + qa_03_w02 * xd
+            + qa_03_w03 * xs);
+        qa_04 = tanh(qa_04_b
+            + qa_04_w00 * xgd
+            + qa_04_w01 * xgs
+            + qa_04_w02 * xd
+            + qa_04_w03 * xs);
+        qa_05 = tanh(qa_05_b
+            + qa_05_w00 * xgd
+            + qa_05_w01 * xgs
+            + qa_05_w02 * xd
+            + qa_05_w03 * xs);
+        qa_06 = tanh(qa_06_b
+            + qa_06_w00 * xgd
+            + qa_06_w01 * xgs
+            + qa_06_w02 * xd
+            + qa_06_w03 * xs);
+        qa_07 = tanh(qa_07_b
+            + qa_07_w00 * xgd
+            + qa_07_w01 * xgs
+            + qa_07_w02 * xd
+            + qa_07_w03 * xs);
+        qa_08 = tanh(qa_08_b
+            + qa_08_w00 * xgd
+            + qa_08_w01 * xgs
+            + qa_08_w02 * xd
+            + qa_08_w03 * xs);
+        qa_09 = tanh(qa_09_b
+            + qa_09_w00 * xgd
+            + qa_09_w01 * xgs
+            + qa_09_w02 * xd
+            + qa_09_w03 * xs);
+        qa_10 = tanh(qa_10_b
+            + qa_10_w00 * xgd
+            + qa_10_w01 * xgs
+            + qa_10_w02 * xd
+            + qa_10_w03 * xs);
+        qa_11 = tanh(qa_11_b
+            + qa_11_w00 * xgd
+            + qa_11_w01 * xgs
+            + qa_11_w02 * xd
+            + qa_11_w03 * xs);
+        qa_12 = tanh(qa_12_b
+            + qa_12_w00 * xgd
+            + qa_12_w01 * xgs
+            + qa_12_w02 * xd
+            + qa_12_w03 * xs);
+        qa_13 = tanh(qa_13_b
+            + qa_13_w00 * xgd
+            + qa_13_w01 * xgs
+            + qa_13_w02 * xd
+            + qa_13_w03 * xs);
+        qa_14 = tanh(qa_14_b
+            + qa_14_w00 * xgd
+            + qa_14_w01 * xgs
+            + qa_14_w02 * xd
+            + qa_14_w03 * xs);
+        qa_15 = tanh(qa_15_b
+            + qa_15_w00 * xgd
+            + qa_15_w01 * xgs
+            + qa_15_w02 * xd
+            + qa_15_w03 * xs);
+        qa_16 = tanh(qa_16_b
+            + qa_16_w00 * xgd
+            + qa_16_w01 * xgs
+            + qa_16_w02 * xd
+            + qa_16_w03 * xs);
+        qa_17 = tanh(qa_17_b
+            + qa_17_w00 * xgd
+            + qa_17_w01 * xgs
+            + qa_17_w02 * xd
+            + qa_17_w03 * xs);
+        qa_18 = tanh(qa_18_b
+            + qa_18_w00 * xgd
+            + qa_18_w01 * xgs
+            + qa_18_w02 * xd
+            + qa_18_w03 * xs);
+        qa_19 = tanh(qa_19_b
+            + qa_19_w00 * xgd
+            + qa_19_w01 * xgs
+            + qa_19_w02 * xd
+            + qa_19_w03 * xs);
+        qa_20 = tanh(qa_20_b
+            + qa_20_w00 * xgd
+            + qa_20_w01 * xgs
+            + qa_20_w02 * xd
+            + qa_20_w03 * xs);
+        qa_21 = tanh(qa_21_b
+            + qa_21_w00 * xgd
+            + qa_21_w01 * xgs
+            + qa_21_w02 * xd
+            + qa_21_w03 * xs);
+        qa_22 = tanh(qa_22_b
+            + qa_22_w00 * xgd
+            + qa_22_w01 * xgs
+            + qa_22_w02 * xd
+            + qa_22_w03 * xs);
+        qa_23 = tanh(qa_23_b
+            + qa_23_w00 * xgd
+            + qa_23_w01 * xgs
+            + qa_23_w02 * xd
+            + qa_23_w03 * xs);
+        qa_24 = tanh(qa_24_b
+            + qa_24_w00 * xgd
+            + qa_24_w01 * xgs
+            + qa_24_w02 * xd
+            + qa_24_w03 * xs);
+        qa_25 = tanh(qa_25_b
+            + qa_25_w00 * xgd
+            + qa_25_w01 * xgs
+            + qa_25_w02 * xd
+            + qa_25_w03 * xs);
+        qa_26 = tanh(qa_26_b
+            + qa_26_w00 * xgd
+            + qa_26_w01 * xgs
+            + qa_26_w02 * xd
+            + qa_26_w03 * xs);
+        qa_27 = tanh(qa_27_b
+            + qa_27_w00 * xgd
+            + qa_27_w01 * xgs
+            + qa_27_w02 * xd
+            + qa_27_w03 * xs);
+        qa_28 = tanh(qa_28_b
+            + qa_28_w00 * xgd
+            + qa_28_w01 * xgs
+            + qa_28_w02 * xd
+            + qa_28_w03 * xs);
+        qa_29 = tanh(qa_29_b
+            + qa_29_w00 * xgd
+            + qa_29_w01 * xgs
+            + qa_29_w02 * xd
+            + qa_29_w03 * xs);
+        qa_30 = tanh(qa_30_b
+            + qa_30_w00 * xgd
+            + qa_30_w01 * xgs
+            + qa_30_w02 * xd
+            + qa_30_w03 * xs);
+        qa_31 = tanh(qa_31_b
+            + qa_31_w00 * xgd
+            + qa_31_w01 * xgs
+            + qa_31_w02 * xd
+            + qa_31_w03 * xs);
+        qb_00 = tanh(qb_00_b
+            + qb_00_w00 * qa_00
+            + qb_00_w01 * qa_01
+            + qb_00_w02 * qa_02
+            + qb_00_w03 * qa_03
+            + qb_00_w04 * qa_04
+            + qb_00_w05 * qa_05
+            + qb_00_w06 * qa_06
+            + qb_00_w07 * qa_07
+            + qb_00_w08 * qa_08
+            + qb_00_w09 * qa_09
+            + qb_00_w10 * qa_10
+            + qb_00_w11 * qa_11
+            + qb_00_w12 * qa_12
+            + qb_00_w13 * qa_13
+            + qb_00_w14 * qa_14
+            + qb_00_w15 * qa_15
+            + qb_00_w16 * qa_16
+            + qb_00_w17 * qa_17
+            + qb_00_w18 * qa_18
+            + qb_00_w19 * qa_19
+            + qb_00_w20 * qa_20
+            + qb_00_w21 * qa_21
+            + qb_00_w22 * qa_22
+            + qb_00_w23 * qa_23
+            + qb_00_w24 * qa_24
+            + qb_00_w25 * qa_25
+            + qb_00_w26 * qa_26
+            + qb_00_w27 * qa_27
+            + qb_00_w28 * qa_28
+            + qb_00_w29 * qa_29
+            + qb_00_w30 * qa_30
+            + qb_00_w31 * qa_31);
+        qb_01 = tanh(qb_01_b
+            + qb_01_w00 * qa_00
+            + qb_01_w01 * qa_01
+            + qb_01_w02 * qa_02
+            + qb_01_w03 * qa_03
+            + qb_01_w04 * qa_04
+            + qb_01_w05 * qa_05
+            + qb_01_w06 * qa_06
+            + qb_01_w07 * qa_07
+            + qb_01_w08 * qa_08
+            + qb_01_w09 * qa_09
+            + qb_01_w10 * qa_10
+            + qb_01_w11 * qa_11
+            + qb_01_w12 * qa_12
+            + qb_01_w13 * qa_13
+            + qb_01_w14 * qa_14
+            + qb_01_w15 * qa_15
+            + qb_01_w16 * qa_16
+            + qb_01_w17 * qa_17
+            + qb_01_w18 * qa_18
+            + qb_01_w19 * qa_19
+            + qb_01_w20 * qa_20
+            + qb_01_w21 * qa_21
+            + qb_01_w22 * qa_22
+            + qb_01_w23 * qa_23
+            + qb_01_w24 * qa_24
+            + qb_01_w25 * qa_25
+            + qb_01_w26 * qa_26
+            + qb_01_w27 * qa_27
+            + qb_01_w28 * qa_28
+            + qb_01_w29 * qa_29
+            + qb_01_w30 * qa_30
+            + qb_01_w31 * qa_31);
+        qb_02 = tanh(qb_02_b
+            + qb_02_w00 * qa_00
+            + qb_02_w01 * qa_01
+            + qb_02_w02 * qa_02
+            + qb_02_w03 * qa_03
+            + qb_02_w04 * qa_04
+            + qb_02_w05 * qa_05
+            + qb_02_w06 * qa_06
+            + qb_02_w07 * qa_07
+            + qb_02_w08 * qa_08
+            + qb_02_w09 * qa_09
+            + qb_02_w10 * qa_10
+            + qb_02_w11 * qa_11
+            + qb_02_w12 * qa_12
+            + qb_02_w13 * qa_13
+            + qb_02_w14 * qa_14
+            + qb_02_w15 * qa_15
+            + qb_02_w16 * qa_16
+            + qb_02_w17 * qa_17
+            + qb_02_w18 * qa_18
+            + qb_02_w19 * qa_19
+            + qb_02_w20 * qa_20
+            + qb_02_w21 * qa_21
+            + qb_02_w22 * qa_22
+            + qb_02_w23 * qa_23
+            + qb_02_w24 * qa_24
+            + qb_02_w25 * qa_25
+            + qb_02_w26 * qa_26
+            + qb_02_w27 * qa_27
+            + qb_02_w28 * qa_28
+            + qb_02_w29 * qa_29
+            + qb_02_w30 * qa_30
+            + qb_02_w31 * qa_31);
+        qb_03 = tanh(qb_03_b
+            + qb_03_w00 * qa_00
+            + qb_03_w01 * qa_01
+            + qb_03_w02 * qa_02
+            + qb_03_w03 * qa_03
+            + qb_03_w04 * qa_04
+            + qb_03_w05 * qa_05
+            + qb_03_w06 * qa_06
+            + qb_03_w07 * qa_07
+            + qb_03_w08 * qa_08
+            + qb_03_w09 * qa_09
+            + qb_03_w10 * qa_10
+            + qb_03_w11 * qa_11
+            + qb_03_w12 * qa_12
+            + qb_03_w13 * qa_13
+            + qb_03_w14 * qa_14
+            + qb_03_w15 * qa_15
+            + qb_03_w16 * qa_16
+            + qb_03_w17 * qa_17
+            + qb_03_w18 * qa_18
+            + qb_03_w19 * qa_19
+            + qb_03_w20 * qa_20
+            + qb_03_w21 * qa_21
+            + qb_03_w22 * qa_22
+            + qb_03_w23 * qa_23
+            + qb_03_w24 * qa_24
+            + qb_03_w25 * qa_25
+            + qb_03_w26 * qa_26
+            + qb_03_w27 * qa_27
+            + qb_03_w28 * qa_28
+            + qb_03_w29 * qa_29
+            + qb_03_w30 * qa_30
+            + qb_03_w31 * qa_31);
+        qb_04 = tanh(qb_04_b
+            + qb_04_w00 * qa_00
+            + qb_04_w01 * qa_01
+            + qb_04_w02 * qa_02
+            + qb_04_w03 * qa_03
+            + qb_04_w04 * qa_04
+            + qb_04_w05 * qa_05
+            + qb_04_w06 * qa_06
+            + qb_04_w07 * qa_07
+            + qb_04_w08 * qa_08
+            + qb_04_w09 * qa_09
+            + qb_04_w10 * qa_10
+            + qb_04_w11 * qa_11
+            + qb_04_w12 * qa_12
+            + qb_04_w13 * qa_13
+            + qb_04_w14 * qa_14
+            + qb_04_w15 * qa_15
+            + qb_04_w16 * qa_16
+            + qb_04_w17 * qa_17
+            + qb_04_w18 * qa_18
+            + qb_04_w19 * qa_19
+            + qb_04_w20 * qa_20
+            + qb_04_w21 * qa_21
+            + qb_04_w22 * qa_22
+            + qb_04_w23 * qa_23
+            + qb_04_w24 * qa_24
+            + qb_04_w25 * qa_25
+            + qb_04_w26 * qa_26
+            + qb_04_w27 * qa_27
+            + qb_04_w28 * qa_28
+            + qb_04_w29 * qa_29
+            + qb_04_w30 * qa_30
+            + qb_04_w31 * qa_31);
+        qb_05 = tanh(qb_05_b
+            + qb_05_w00 * qa_00
+            + qb_05_w01 * qa_01
+            + qb_05_w02 * qa_02
+            + qb_05_w03 * qa_03
+            + qb_05_w04 * qa_04
+            + qb_05_w05 * qa_05
+            + qb_05_w06 * qa_06
+            + qb_05_w07 * qa_07
+            + qb_05_w08 * qa_08
+            + qb_05_w09 * qa_09
+            + qb_05_w10 * qa_10
+            + qb_05_w11 * qa_11
+            + qb_05_w12 * qa_12
+            + qb_05_w13 * qa_13
+            + qb_05_w14 * qa_14
+            + qb_05_w15 * qa_15
+            + qb_05_w16 * qa_16
+            + qb_05_w17 * qa_17
+            + qb_05_w18 * qa_18
+            + qb_05_w19 * qa_19
+            + qb_05_w20 * qa_20
+            + qb_05_w21 * qa_21
+            + qb_05_w22 * qa_22
+            + qb_05_w23 * qa_23
+            + qb_05_w24 * qa_24
+            + qb_05_w25 * qa_25
+            + qb_05_w26 * qa_26
+            + qb_05_w27 * qa_27
+            + qb_05_w28 * qa_28
+            + qb_05_w29 * qa_29
+            + qb_05_w30 * qa_30
+            + qb_05_w31 * qa_31);
+        qb_06 = tanh(qb_06_b
+            + qb_06_w00 * qa_00
+            + qb_06_w01 * qa_01
+            + qb_06_w02 * qa_02
+            + qb_06_w03 * qa_03
+            + qb_06_w04 * qa_04
+            + qb_06_w05 * qa_05
+            + qb_06_w06 * qa_06
+            + qb_06_w07 * qa_07
+            + qb_06_w08 * qa_08
+            + qb_06_w09 * qa_09
+            + qb_06_w10 * qa_10
+            + qb_06_w11 * qa_11
+            + qb_06_w12 * qa_12
+            + qb_06_w13 * qa_13
+            + qb_06_w14 * qa_14
+            + qb_06_w15 * qa_15
+            + qb_06_w16 * qa_16
+            + qb_06_w17 * qa_17
+            + qb_06_w18 * qa_18
+            + qb_06_w19 * qa_19
+            + qb_06_w20 * qa_20
+            + qb_06_w21 * qa_21
+            + qb_06_w22 * qa_22
+            + qb_06_w23 * qa_23
+            + qb_06_w24 * qa_24
+            + qb_06_w25 * qa_25
+            + qb_06_w26 * qa_26
+            + qb_06_w27 * qa_27
+            + qb_06_w28 * qa_28
+            + qb_06_w29 * qa_29
+            + qb_06_w30 * qa_30
+            + qb_06_w31 * qa_31);
+        qb_07 = tanh(qb_07_b
+            + qb_07_w00 * qa_00
+            + qb_07_w01 * qa_01
+            + qb_07_w02 * qa_02
+            + qb_07_w03 * qa_03
+            + qb_07_w04 * qa_04
+            + qb_07_w05 * qa_05
+            + qb_07_w06 * qa_06
+            + qb_07_w07 * qa_07
+            + qb_07_w08 * qa_08
+            + qb_07_w09 * qa_09
+            + qb_07_w10 * qa_10
+            + qb_07_w11 * qa_11
+            + qb_07_w12 * qa_12
+            + qb_07_w13 * qa_13
+            + qb_07_w14 * qa_14
+            + qb_07_w15 * qa_15
+            + qb_07_w16 * qa_16
+            + qb_07_w17 * qa_17
+            + qb_07_w18 * qa_18
+            + qb_07_w19 * qa_19
+            + qb_07_w20 * qa_20
+            + qb_07_w21 * qa_21
+            + qb_07_w22 * qa_22
+            + qb_07_w23 * qa_23
+            + qb_07_w24 * qa_24
+            + qb_07_w25 * qa_25
+            + qb_07_w26 * qa_26
+            + qb_07_w27 * qa_27
+            + qb_07_w28 * qa_28
+            + qb_07_w29 * qa_29
+            + qb_07_w30 * qa_30
+            + qb_07_w31 * qa_31);
+        qb_08 = tanh(qb_08_b
+            + qb_08_w00 * qa_00
+            + qb_08_w01 * qa_01
+            + qb_08_w02 * qa_02
+            + qb_08_w03 * qa_03
+            + qb_08_w04 * qa_04
+            + qb_08_w05 * qa_05
+            + qb_08_w06 * qa_06
+            + qb_08_w07 * qa_07
+            + qb_08_w08 * qa_08
+            + qb_08_w09 * qa_09
+            + qb_08_w10 * qa_10
+            + qb_08_w11 * qa_11
+            + qb_08_w12 * qa_12
+            + qb_08_w13 * qa_13
+            + qb_08_w14 * qa_14
+            + qb_08_w15 * qa_15
+            + qb_08_w16 * qa_16
+            + qb_08_w17 * qa_17
+            + qb_08_w18 * qa_18
+            + qb_08_w19 * qa_19
+            + qb_08_w20 * qa_20
+            + qb_08_w21 * qa_21
+            + qb_08_w22 * qa_22
+            + qb_08_w23 * qa_23
+            + qb_08_w24 * qa_24
+            + qb_08_w25 * qa_25
+            + qb_08_w26 * qa_26
+            + qb_08_w27 * qa_27
+            + qb_08_w28 * qa_28
+            + qb_08_w29 * qa_29
+            + qb_08_w30 * qa_30
+            + qb_08_w31 * qa_31);
+        qb_09 = tanh(qb_09_b
+            + qb_09_w00 * qa_00
+            + qb_09_w01 * qa_01
+            + qb_09_w02 * qa_02
+            + qb_09_w03 * qa_03
+            + qb_09_w04 * qa_04
+            + qb_09_w05 * qa_05
+            + qb_09_w06 * qa_06
+            + qb_09_w07 * qa_07
+            + qb_09_w08 * qa_08
+            + qb_09_w09 * qa_09
+            + qb_09_w10 * qa_10
+            + qb_09_w11 * qa_11
+            + qb_09_w12 * qa_12
+            + qb_09_w13 * qa_13
+            + qb_09_w14 * qa_14
+            + qb_09_w15 * qa_15
+            + qb_09_w16 * qa_16
+            + qb_09_w17 * qa_17
+            + qb_09_w18 * qa_18
+            + qb_09_w19 * qa_19
+            + qb_09_w20 * qa_20
+            + qb_09_w21 * qa_21
+            + qb_09_w22 * qa_22
+            + qb_09_w23 * qa_23
+            + qb_09_w24 * qa_24
+            + qb_09_w25 * qa_25
+            + qb_09_w26 * qa_26
+            + qb_09_w27 * qa_27
+            + qb_09_w28 * qa_28
+            + qb_09_w29 * qa_29
+            + qb_09_w30 * qa_30
+            + qb_09_w31 * qa_31);
+        qb_10 = tanh(qb_10_b
+            + qb_10_w00 * qa_00
+            + qb_10_w01 * qa_01
+            + qb_10_w02 * qa_02
+            + qb_10_w03 * qa_03
+            + qb_10_w04 * qa_04
+            + qb_10_w05 * qa_05
+            + qb_10_w06 * qa_06
+            + qb_10_w07 * qa_07
+            + qb_10_w08 * qa_08
+            + qb_10_w09 * qa_09
+            + qb_10_w10 * qa_10
+            + qb_10_w11 * qa_11
+            + qb_10_w12 * qa_12
+            + qb_10_w13 * qa_13
+            + qb_10_w14 * qa_14
+            + qb_10_w15 * qa_15
+            + qb_10_w16 * qa_16
+            + qb_10_w17 * qa_17
+            + qb_10_w18 * qa_18
+            + qb_10_w19 * qa_19
+            + qb_10_w20 * qa_20
+            + qb_10_w21 * qa_21
+            + qb_10_w22 * qa_22
+            + qb_10_w23 * qa_23
+            + qb_10_w24 * qa_24
+            + qb_10_w25 * qa_25
+            + qb_10_w26 * qa_26
+            + qb_10_w27 * qa_27
+            + qb_10_w28 * qa_28
+            + qb_10_w29 * qa_29
+            + qb_10_w30 * qa_30
+            + qb_10_w31 * qa_31);
+        qb_11 = tanh(qb_11_b
+            + qb_11_w00 * qa_00
+            + qb_11_w01 * qa_01
+            + qb_11_w02 * qa_02
+            + qb_11_w03 * qa_03
+            + qb_11_w04 * qa_04
+            + qb_11_w05 * qa_05
+            + qb_11_w06 * qa_06
+            + qb_11_w07 * qa_07
+            + qb_11_w08 * qa_08
+            + qb_11_w09 * qa_09
+            + qb_11_w10 * qa_10
+            + qb_11_w11 * qa_11
+            + qb_11_w12 * qa_12
+            + qb_11_w13 * qa_13
+            + qb_11_w14 * qa_14
+            + qb_11_w15 * qa_15
+            + qb_11_w16 * qa_16
+            + qb_11_w17 * qa_17
+            + qb_11_w18 * qa_18
+            + qb_11_w19 * qa_19
+            + qb_11_w20 * qa_20
+            + qb_11_w21 * qa_21
+            + qb_11_w22 * qa_22
+            + qb_11_w23 * qa_23
+            + qb_11_w24 * qa_24
+            + qb_11_w25 * qa_25
+            + qb_11_w26 * qa_26
+            + qb_11_w27 * qa_27
+            + qb_11_w28 * qa_28
+            + qb_11_w29 * qa_29
+            + qb_11_w30 * qa_30
+            + qb_11_w31 * qa_31);
+        qb_12 = tanh(qb_12_b
+            + qb_12_w00 * qa_00
+            + qb_12_w01 * qa_01
+            + qb_12_w02 * qa_02
+            + qb_12_w03 * qa_03
+            + qb_12_w04 * qa_04
+            + qb_12_w05 * qa_05
+            + qb_12_w06 * qa_06
+            + qb_12_w07 * qa_07
+            + qb_12_w08 * qa_08
+            + qb_12_w09 * qa_09
+            + qb_12_w10 * qa_10
+            + qb_12_w11 * qa_11
+            + qb_12_w12 * qa_12
+            + qb_12_w13 * qa_13
+            + qb_12_w14 * qa_14
+            + qb_12_w15 * qa_15
+            + qb_12_w16 * qa_16
+            + qb_12_w17 * qa_17
+            + qb_12_w18 * qa_18
+            + qb_12_w19 * qa_19
+            + qb_12_w20 * qa_20
+            + qb_12_w21 * qa_21
+            + qb_12_w22 * qa_22
+            + qb_12_w23 * qa_23
+            + qb_12_w24 * qa_24
+            + qb_12_w25 * qa_25
+            + qb_12_w26 * qa_26
+            + qb_12_w27 * qa_27
+            + qb_12_w28 * qa_28
+            + qb_12_w29 * qa_29
+            + qb_12_w30 * qa_30
+            + qb_12_w31 * qa_31);
+        qb_13 = tanh(qb_13_b
+            + qb_13_w00 * qa_00
+            + qb_13_w01 * qa_01
+            + qb_13_w02 * qa_02
+            + qb_13_w03 * qa_03
+            + qb_13_w04 * qa_04
+            + qb_13_w05 * qa_05
+            + qb_13_w06 * qa_06
+            + qb_13_w07 * qa_07
+            + qb_13_w08 * qa_08
+            + qb_13_w09 * qa_09
+            + qb_13_w10 * qa_10
+            + qb_13_w11 * qa_11
+            + qb_13_w12 * qa_12
+            + qb_13_w13 * qa_13
+            + qb_13_w14 * qa_14
+            + qb_13_w15 * qa_15
+            + qb_13_w16 * qa_16
+            + qb_13_w17 * qa_17
+            + qb_13_w18 * qa_18
+            + qb_13_w19 * qa_19
+            + qb_13_w20 * qa_20
+            + qb_13_w21 * qa_21
+            + qb_13_w22 * qa_22
+            + qb_13_w23 * qa_23
+            + qb_13_w24 * qa_24
+            + qb_13_w25 * qa_25
+            + qb_13_w26 * qa_26
+            + qb_13_w27 * qa_27
+            + qb_13_w28 * qa_28
+            + qb_13_w29 * qa_29
+            + qb_13_w30 * qa_30
+            + qb_13_w31 * qa_31);
+        qb_14 = tanh(qb_14_b
+            + qb_14_w00 * qa_00
+            + qb_14_w01 * qa_01
+            + qb_14_w02 * qa_02
+            + qb_14_w03 * qa_03
+            + qb_14_w04 * qa_04
+            + qb_14_w05 * qa_05
+            + qb_14_w06 * qa_06
+            + qb_14_w07 * qa_07
+            + qb_14_w08 * qa_08
+            + qb_14_w09 * qa_09
+            + qb_14_w10 * qa_10
+            + qb_14_w11 * qa_11
+            + qb_14_w12 * qa_12
+            + qb_14_w13 * qa_13
+            + qb_14_w14 * qa_14
+            + qb_14_w15 * qa_15
+            + qb_14_w16 * qa_16
+            + qb_14_w17 * qa_17
+            + qb_14_w18 * qa_18
+            + qb_14_w19 * qa_19
+            + qb_14_w20 * qa_20
+            + qb_14_w21 * qa_21
+            + qb_14_w22 * qa_22
+            + qb_14_w23 * qa_23
+            + qb_14_w24 * qa_24
+            + qb_14_w25 * qa_25
+            + qb_14_w26 * qa_26
+            + qb_14_w27 * qa_27
+            + qb_14_w28 * qa_28
+            + qb_14_w29 * qa_29
+            + qb_14_w30 * qa_30
+            + qb_14_w31 * qa_31);
+        qb_15 = tanh(qb_15_b
+            + qb_15_w00 * qa_00
+            + qb_15_w01 * qa_01
+            + qb_15_w02 * qa_02
+            + qb_15_w03 * qa_03
+            + qb_15_w04 * qa_04
+            + qb_15_w05 * qa_05
+            + qb_15_w06 * qa_06
+            + qb_15_w07 * qa_07
+            + qb_15_w08 * qa_08
+            + qb_15_w09 * qa_09
+            + qb_15_w10 * qa_10
+            + qb_15_w11 * qa_11
+            + qb_15_w12 * qa_12
+            + qb_15_w13 * qa_13
+            + qb_15_w14 * qa_14
+            + qb_15_w15 * qa_15
+            + qb_15_w16 * qa_16
+            + qb_15_w17 * qa_17
+            + qb_15_w18 * qa_18
+            + qb_15_w19 * qa_19
+            + qb_15_w20 * qa_20
+            + qb_15_w21 * qa_21
+            + qb_15_w22 * qa_22
+            + qb_15_w23 * qa_23
+            + qb_15_w24 * qa_24
+            + qb_15_w25 * qa_25
+            + qb_15_w26 * qa_26
+            + qb_15_w27 * qa_27
+            + qb_15_w28 * qa_28
+            + qb_15_w29 * qa_29
+            + qb_15_w30 * qa_30
+            + qb_15_w31 * qa_31);
+        qb_16 = tanh(qb_16_b
+            + qb_16_w00 * qa_00
+            + qb_16_w01 * qa_01
+            + qb_16_w02 * qa_02
+            + qb_16_w03 * qa_03
+            + qb_16_w04 * qa_04
+            + qb_16_w05 * qa_05
+            + qb_16_w06 * qa_06
+            + qb_16_w07 * qa_07
+            + qb_16_w08 * qa_08
+            + qb_16_w09 * qa_09
+            + qb_16_w10 * qa_10
+            + qb_16_w11 * qa_11
+            + qb_16_w12 * qa_12
+            + qb_16_w13 * qa_13
+            + qb_16_w14 * qa_14
+            + qb_16_w15 * qa_15
+            + qb_16_w16 * qa_16
+            + qb_16_w17 * qa_17
+            + qb_16_w18 * qa_18
+            + qb_16_w19 * qa_19
+            + qb_16_w20 * qa_20
+            + qb_16_w21 * qa_21
+            + qb_16_w22 * qa_22
+            + qb_16_w23 * qa_23
+            + qb_16_w24 * qa_24
+            + qb_16_w25 * qa_25
+            + qb_16_w26 * qa_26
+            + qb_16_w27 * qa_27
+            + qb_16_w28 * qa_28
+            + qb_16_w29 * qa_29
+            + qb_16_w30 * qa_30
+            + qb_16_w31 * qa_31);
+        qb_17 = tanh(qb_17_b
+            + qb_17_w00 * qa_00
+            + qb_17_w01 * qa_01
+            + qb_17_w02 * qa_02
+            + qb_17_w03 * qa_03
+            + qb_17_w04 * qa_04
+            + qb_17_w05 * qa_05
+            + qb_17_w06 * qa_06
+            + qb_17_w07 * qa_07
+            + qb_17_w08 * qa_08
+            + qb_17_w09 * qa_09
+            + qb_17_w10 * qa_10
+            + qb_17_w11 * qa_11
+            + qb_17_w12 * qa_12
+            + qb_17_w13 * qa_13
+            + qb_17_w14 * qa_14
+            + qb_17_w15 * qa_15
+            + qb_17_w16 * qa_16
+            + qb_17_w17 * qa_17
+            + qb_17_w18 * qa_18
+            + qb_17_w19 * qa_19
+            + qb_17_w20 * qa_20
+            + qb_17_w21 * qa_21
+            + qb_17_w22 * qa_22
+            + qb_17_w23 * qa_23
+            + qb_17_w24 * qa_24
+            + qb_17_w25 * qa_25
+            + qb_17_w26 * qa_26
+            + qb_17_w27 * qa_27
+            + qb_17_w28 * qa_28
+            + qb_17_w29 * qa_29
+            + qb_17_w30 * qa_30
+            + qb_17_w31 * qa_31);
+        qb_18 = tanh(qb_18_b
+            + qb_18_w00 * qa_00
+            + qb_18_w01 * qa_01
+            + qb_18_w02 * qa_02
+            + qb_18_w03 * qa_03
+            + qb_18_w04 * qa_04
+            + qb_18_w05 * qa_05
+            + qb_18_w06 * qa_06
+            + qb_18_w07 * qa_07
+            + qb_18_w08 * qa_08
+            + qb_18_w09 * qa_09
+            + qb_18_w10 * qa_10
+            + qb_18_w11 * qa_11
+            + qb_18_w12 * qa_12
+            + qb_18_w13 * qa_13
+            + qb_18_w14 * qa_14
+            + qb_18_w15 * qa_15
+            + qb_18_w16 * qa_16
+            + qb_18_w17 * qa_17
+            + qb_18_w18 * qa_18
+            + qb_18_w19 * qa_19
+            + qb_18_w20 * qa_20
+            + qb_18_w21 * qa_21
+            + qb_18_w22 * qa_22
+            + qb_18_w23 * qa_23
+            + qb_18_w24 * qa_24
+            + qb_18_w25 * qa_25
+            + qb_18_w26 * qa_26
+            + qb_18_w27 * qa_27
+            + qb_18_w28 * qa_28
+            + qb_18_w29 * qa_29
+            + qb_18_w30 * qa_30
+            + qb_18_w31 * qa_31);
+        qb_19 = tanh(qb_19_b
+            + qb_19_w00 * qa_00
+            + qb_19_w01 * qa_01
+            + qb_19_w02 * qa_02
+            + qb_19_w03 * qa_03
+            + qb_19_w04 * qa_04
+            + qb_19_w05 * qa_05
+            + qb_19_w06 * qa_06
+            + qb_19_w07 * qa_07
+            + qb_19_w08 * qa_08
+            + qb_19_w09 * qa_09
+            + qb_19_w10 * qa_10
+            + qb_19_w11 * qa_11
+            + qb_19_w12 * qa_12
+            + qb_19_w13 * qa_13
+            + qb_19_w14 * qa_14
+            + qb_19_w15 * qa_15
+            + qb_19_w16 * qa_16
+            + qb_19_w17 * qa_17
+            + qb_19_w18 * qa_18
+            + qb_19_w19 * qa_19
+            + qb_19_w20 * qa_20
+            + qb_19_w21 * qa_21
+            + qb_19_w22 * qa_22
+            + qb_19_w23 * qa_23
+            + qb_19_w24 * qa_24
+            + qb_19_w25 * qa_25
+            + qb_19_w26 * qa_26
+            + qb_19_w27 * qa_27
+            + qb_19_w28 * qa_28
+            + qb_19_w29 * qa_29
+            + qb_19_w30 * qa_30
+            + qb_19_w31 * qa_31);
+        qb_20 = tanh(qb_20_b
+            + qb_20_w00 * qa_00
+            + qb_20_w01 * qa_01
+            + qb_20_w02 * qa_02
+            + qb_20_w03 * qa_03
+            + qb_20_w04 * qa_04
+            + qb_20_w05 * qa_05
+            + qb_20_w06 * qa_06
+            + qb_20_w07 * qa_07
+            + qb_20_w08 * qa_08
+            + qb_20_w09 * qa_09
+            + qb_20_w10 * qa_10
+            + qb_20_w11 * qa_11
+            + qb_20_w12 * qa_12
+            + qb_20_w13 * qa_13
+            + qb_20_w14 * qa_14
+            + qb_20_w15 * qa_15
+            + qb_20_w16 * qa_16
+            + qb_20_w17 * qa_17
+            + qb_20_w18 * qa_18
+            + qb_20_w19 * qa_19
+            + qb_20_w20 * qa_20
+            + qb_20_w21 * qa_21
+            + qb_20_w22 * qa_22
+            + qb_20_w23 * qa_23
+            + qb_20_w24 * qa_24
+            + qb_20_w25 * qa_25
+            + qb_20_w26 * qa_26
+            + qb_20_w27 * qa_27
+            + qb_20_w28 * qa_28
+            + qb_20_w29 * qa_29
+            + qb_20_w30 * qa_30
+            + qb_20_w31 * qa_31);
+        qb_21 = tanh(qb_21_b
+            + qb_21_w00 * qa_00
+            + qb_21_w01 * qa_01
+            + qb_21_w02 * qa_02
+            + qb_21_w03 * qa_03
+            + qb_21_w04 * qa_04
+            + qb_21_w05 * qa_05
+            + qb_21_w06 * qa_06
+            + qb_21_w07 * qa_07
+            + qb_21_w08 * qa_08
+            + qb_21_w09 * qa_09
+            + qb_21_w10 * qa_10
+            + qb_21_w11 * qa_11
+            + qb_21_w12 * qa_12
+            + qb_21_w13 * qa_13
+            + qb_21_w14 * qa_14
+            + qb_21_w15 * qa_15
+            + qb_21_w16 * qa_16
+            + qb_21_w17 * qa_17
+            + qb_21_w18 * qa_18
+            + qb_21_w19 * qa_19
+            + qb_21_w20 * qa_20
+            + qb_21_w21 * qa_21
+            + qb_21_w22 * qa_22
+            + qb_21_w23 * qa_23
+            + qb_21_w24 * qa_24
+            + qb_21_w25 * qa_25
+            + qb_21_w26 * qa_26
+            + qb_21_w27 * qa_27
+            + qb_21_w28 * qa_28
+            + qb_21_w29 * qa_29
+            + qb_21_w30 * qa_30
+            + qb_21_w31 * qa_31);
+        qb_22 = tanh(qb_22_b
+            + qb_22_w00 * qa_00
+            + qb_22_w01 * qa_01
+            + qb_22_w02 * qa_02
+            + qb_22_w03 * qa_03
+            + qb_22_w04 * qa_04
+            + qb_22_w05 * qa_05
+            + qb_22_w06 * qa_06
+            + qb_22_w07 * qa_07
+            + qb_22_w08 * qa_08
+            + qb_22_w09 * qa_09
+            + qb_22_w10 * qa_10
+            + qb_22_w11 * qa_11
+            + qb_22_w12 * qa_12
+            + qb_22_w13 * qa_13
+            + qb_22_w14 * qa_14
+            + qb_22_w15 * qa_15
+            + qb_22_w16 * qa_16
+            + qb_22_w17 * qa_17
+            + qb_22_w18 * qa_18
+            + qb_22_w19 * qa_19
+            + qb_22_w20 * qa_20
+            + qb_22_w21 * qa_21
+            + qb_22_w22 * qa_22
+            + qb_22_w23 * qa_23
+            + qb_22_w24 * qa_24
+            + qb_22_w25 * qa_25
+            + qb_22_w26 * qa_26
+            + qb_22_w27 * qa_27
+            + qb_22_w28 * qa_28
+            + qb_22_w29 * qa_29
+            + qb_22_w30 * qa_30
+            + qb_22_w31 * qa_31);
+        qb_23 = tanh(qb_23_b
+            + qb_23_w00 * qa_00
+            + qb_23_w01 * qa_01
+            + qb_23_w02 * qa_02
+            + qb_23_w03 * qa_03
+            + qb_23_w04 * qa_04
+            + qb_23_w05 * qa_05
+            + qb_23_w06 * qa_06
+            + qb_23_w07 * qa_07
+            + qb_23_w08 * qa_08
+            + qb_23_w09 * qa_09
+            + qb_23_w10 * qa_10
+            + qb_23_w11 * qa_11
+            + qb_23_w12 * qa_12
+            + qb_23_w13 * qa_13
+            + qb_23_w14 * qa_14
+            + qb_23_w15 * qa_15
+            + qb_23_w16 * qa_16
+            + qb_23_w17 * qa_17
+            + qb_23_w18 * qa_18
+            + qb_23_w19 * qa_19
+            + qb_23_w20 * qa_20
+            + qb_23_w21 * qa_21
+            + qb_23_w22 * qa_22
+            + qb_23_w23 * qa_23
+            + qb_23_w24 * qa_24
+            + qb_23_w25 * qa_25
+            + qb_23_w26 * qa_26
+            + qb_23_w27 * qa_27
+            + qb_23_w28 * qa_28
+            + qb_23_w29 * qa_29
+            + qb_23_w30 * qa_30
+            + qb_23_w31 * qa_31);
+        qb_24 = tanh(qb_24_b
+            + qb_24_w00 * qa_00
+            + qb_24_w01 * qa_01
+            + qb_24_w02 * qa_02
+            + qb_24_w03 * qa_03
+            + qb_24_w04 * qa_04
+            + qb_24_w05 * qa_05
+            + qb_24_w06 * qa_06
+            + qb_24_w07 * qa_07
+            + qb_24_w08 * qa_08
+            + qb_24_w09 * qa_09
+            + qb_24_w10 * qa_10
+            + qb_24_w11 * qa_11
+            + qb_24_w12 * qa_12
+            + qb_24_w13 * qa_13
+            + qb_24_w14 * qa_14
+            + qb_24_w15 * qa_15
+            + qb_24_w16 * qa_16
+            + qb_24_w17 * qa_17
+            + qb_24_w18 * qa_18
+            + qb_24_w19 * qa_19
+            + qb_24_w20 * qa_20
+            + qb_24_w21 * qa_21
+            + qb_24_w22 * qa_22
+            + qb_24_w23 * qa_23
+            + qb_24_w24 * qa_24
+            + qb_24_w25 * qa_25
+            + qb_24_w26 * qa_26
+            + qb_24_w27 * qa_27
+            + qb_24_w28 * qa_28
+            + qb_24_w29 * qa_29
+            + qb_24_w30 * qa_30
+            + qb_24_w31 * qa_31);
+        qb_25 = tanh(qb_25_b
+            + qb_25_w00 * qa_00
+            + qb_25_w01 * qa_01
+            + qb_25_w02 * qa_02
+            + qb_25_w03 * qa_03
+            + qb_25_w04 * qa_04
+            + qb_25_w05 * qa_05
+            + qb_25_w06 * qa_06
+            + qb_25_w07 * qa_07
+            + qb_25_w08 * qa_08
+            + qb_25_w09 * qa_09
+            + qb_25_w10 * qa_10
+            + qb_25_w11 * qa_11
+            + qb_25_w12 * qa_12
+            + qb_25_w13 * qa_13
+            + qb_25_w14 * qa_14
+            + qb_25_w15 * qa_15
+            + qb_25_w16 * qa_16
+            + qb_25_w17 * qa_17
+            + qb_25_w18 * qa_18
+            + qb_25_w19 * qa_19
+            + qb_25_w20 * qa_20
+            + qb_25_w21 * qa_21
+            + qb_25_w22 * qa_22
+            + qb_25_w23 * qa_23
+            + qb_25_w24 * qa_24
+            + qb_25_w25 * qa_25
+            + qb_25_w26 * qa_26
+            + qb_25_w27 * qa_27
+            + qb_25_w28 * qa_28
+            + qb_25_w29 * qa_29
+            + qb_25_w30 * qa_30
+            + qb_25_w31 * qa_31);
+        qb_26 = tanh(qb_26_b
+            + qb_26_w00 * qa_00
+            + qb_26_w01 * qa_01
+            + qb_26_w02 * qa_02
+            + qb_26_w03 * qa_03
+            + qb_26_w04 * qa_04
+            + qb_26_w05 * qa_05
+            + qb_26_w06 * qa_06
+            + qb_26_w07 * qa_07
+            + qb_26_w08 * qa_08
+            + qb_26_w09 * qa_09
+            + qb_26_w10 * qa_10
+            + qb_26_w11 * qa_11
+            + qb_26_w12 * qa_12
+            + qb_26_w13 * qa_13
+            + qb_26_w14 * qa_14
+            + qb_26_w15 * qa_15
+            + qb_26_w16 * qa_16
+            + qb_26_w17 * qa_17
+            + qb_26_w18 * qa_18
+            + qb_26_w19 * qa_19
+            + qb_26_w20 * qa_20
+            + qb_26_w21 * qa_21
+            + qb_26_w22 * qa_22
+            + qb_26_w23 * qa_23
+            + qb_26_w24 * qa_24
+            + qb_26_w25 * qa_25
+            + qb_26_w26 * qa_26
+            + qb_26_w27 * qa_27
+            + qb_26_w28 * qa_28
+            + qb_26_w29 * qa_29
+            + qb_26_w30 * qa_30
+            + qb_26_w31 * qa_31);
+        qb_27 = tanh(qb_27_b
+            + qb_27_w00 * qa_00
+            + qb_27_w01 * qa_01
+            + qb_27_w02 * qa_02
+            + qb_27_w03 * qa_03
+            + qb_27_w04 * qa_04
+            + qb_27_w05 * qa_05
+            + qb_27_w06 * qa_06
+            + qb_27_w07 * qa_07
+            + qb_27_w08 * qa_08
+            + qb_27_w09 * qa_09
+            + qb_27_w10 * qa_10
+            + qb_27_w11 * qa_11
+            + qb_27_w12 * qa_12
+            + qb_27_w13 * qa_13
+            + qb_27_w14 * qa_14
+            + qb_27_w15 * qa_15
+            + qb_27_w16 * qa_16
+            + qb_27_w17 * qa_17
+            + qb_27_w18 * qa_18
+            + qb_27_w19 * qa_19
+            + qb_27_w20 * qa_20
+            + qb_27_w21 * qa_21
+            + qb_27_w22 * qa_22
+            + qb_27_w23 * qa_23
+            + qb_27_w24 * qa_24
+            + qb_27_w25 * qa_25
+            + qb_27_w26 * qa_26
+            + qb_27_w27 * qa_27
+            + qb_27_w28 * qa_28
+            + qb_27_w29 * qa_29
+            + qb_27_w30 * qa_30
+            + qb_27_w31 * qa_31);
+        qb_28 = tanh(qb_28_b
+            + qb_28_w00 * qa_00
+            + qb_28_w01 * qa_01
+            + qb_28_w02 * qa_02
+            + qb_28_w03 * qa_03
+            + qb_28_w04 * qa_04
+            + qb_28_w05 * qa_05
+            + qb_28_w06 * qa_06
+            + qb_28_w07 * qa_07
+            + qb_28_w08 * qa_08
+            + qb_28_w09 * qa_09
+            + qb_28_w10 * qa_10
+            + qb_28_w11 * qa_11
+            + qb_28_w12 * qa_12
+            + qb_28_w13 * qa_13
+            + qb_28_w14 * qa_14
+            + qb_28_w15 * qa_15
+            + qb_28_w16 * qa_16
+            + qb_28_w17 * qa_17
+            + qb_28_w18 * qa_18
+            + qb_28_w19 * qa_19
+            + qb_28_w20 * qa_20
+            + qb_28_w21 * qa_21
+            + qb_28_w22 * qa_22
+            + qb_28_w23 * qa_23
+            + qb_28_w24 * qa_24
+            + qb_28_w25 * qa_25
+            + qb_28_w26 * qa_26
+            + qb_28_w27 * qa_27
+            + qb_28_w28 * qa_28
+            + qb_28_w29 * qa_29
+            + qb_28_w30 * qa_30
+            + qb_28_w31 * qa_31);
+        qb_29 = tanh(qb_29_b
+            + qb_29_w00 * qa_00
+            + qb_29_w01 * qa_01
+            + qb_29_w02 * qa_02
+            + qb_29_w03 * qa_03
+            + qb_29_w04 * qa_04
+            + qb_29_w05 * qa_05
+            + qb_29_w06 * qa_06
+            + qb_29_w07 * qa_07
+            + qb_29_w08 * qa_08
+            + qb_29_w09 * qa_09
+            + qb_29_w10 * qa_10
+            + qb_29_w11 * qa_11
+            + qb_29_w12 * qa_12
+            + qb_29_w13 * qa_13
+            + qb_29_w14 * qa_14
+            + qb_29_w15 * qa_15
+            + qb_29_w16 * qa_16
+            + qb_29_w17 * qa_17
+            + qb_29_w18 * qa_18
+            + qb_29_w19 * qa_19
+            + qb_29_w20 * qa_20
+            + qb_29_w21 * qa_21
+            + qb_29_w22 * qa_22
+            + qb_29_w23 * qa_23
+            + qb_29_w24 * qa_24
+            + qb_29_w25 * qa_25
+            + qb_29_w26 * qa_26
+            + qb_29_w27 * qa_27
+            + qb_29_w28 * qa_28
+            + qb_29_w29 * qa_29
+            + qb_29_w30 * qa_30
+            + qb_29_w31 * qa_31);
+        qb_30 = tanh(qb_30_b
+            + qb_30_w00 * qa_00
+            + qb_30_w01 * qa_01
+            + qb_30_w02 * qa_02
+            + qb_30_w03 * qa_03
+            + qb_30_w04 * qa_04
+            + qb_30_w05 * qa_05
+            + qb_30_w06 * qa_06
+            + qb_30_w07 * qa_07
+            + qb_30_w08 * qa_08
+            + qb_30_w09 * qa_09
+            + qb_30_w10 * qa_10
+            + qb_30_w11 * qa_11
+            + qb_30_w12 * qa_12
+            + qb_30_w13 * qa_13
+            + qb_30_w14 * qa_14
+            + qb_30_w15 * qa_15
+            + qb_30_w16 * qa_16
+            + qb_30_w17 * qa_17
+            + qb_30_w18 * qa_18
+            + qb_30_w19 * qa_19
+            + qb_30_w20 * qa_20
+            + qb_30_w21 * qa_21
+            + qb_30_w22 * qa_22
+            + qb_30_w23 * qa_23
+            + qb_30_w24 * qa_24
+            + qb_30_w25 * qa_25
+            + qb_30_w26 * qa_26
+            + qb_30_w27 * qa_27
+            + qb_30_w28 * qa_28
+            + qb_30_w29 * qa_29
+            + qb_30_w30 * qa_30
+            + qb_30_w31 * qa_31);
+        qb_31 = tanh(qb_31_b
+            + qb_31_w00 * qa_00
+            + qb_31_w01 * qa_01
+            + qb_31_w02 * qa_02
+            + qb_31_w03 * qa_03
+            + qb_31_w04 * qa_04
+            + qb_31_w05 * qa_05
+            + qb_31_w06 * qa_06
+            + qb_31_w07 * qa_07
+            + qb_31_w08 * qa_08
+            + qb_31_w09 * qa_09
+            + qb_31_w10 * qa_10
+            + qb_31_w11 * qa_11
+            + qb_31_w12 * qa_12
+            + qb_31_w13 * qa_13
+            + qb_31_w14 * qa_14
+            + qb_31_w15 * qa_15
+            + qb_31_w16 * qa_16
+            + qb_31_w17 * qa_17
+            + qb_31_w18 * qa_18
+            + qb_31_w19 * qa_19
+            + qb_31_w20 * qa_20
+            + qb_31_w21 * qa_21
+            + qb_31_w22 * qa_22
+            + qb_31_w23 * qa_23
+            + qb_31_w24 * qa_24
+            + qb_31_w25 * qa_25
+            + qb_31_w26 * qa_26
+            + qb_31_w27 * qa_27
+            + qb_31_w28 * qa_28
+            + qb_31_w29 * qa_29
+            + qb_31_w30 * qa_30
+            + qb_31_w31 * qa_31);
+        qgd_norm = qout0_b
+            + qout0_x00 * xgd
+            + qout0_x01 * xgs
+            + qout0_x02 * xd
+            + qout0_x03 * xs
+            + qout0_h00 * qb_00
+            + qout0_h01 * qb_01
+            + qout0_h02 * qb_02
+            + qout0_h03 * qb_03
+            + qout0_h04 * qb_04
+            + qout0_h05 * qb_05
+            + qout0_h06 * qb_06
+            + qout0_h07 * qb_07
+            + qout0_h08 * qb_08
+            + qout0_h09 * qb_09
+            + qout0_h10 * qb_10
+            + qout0_h11 * qb_11
+            + qout0_h12 * qb_12
+            + qout0_h13 * qb_13
+            + qout0_h14 * qb_14
+            + qout0_h15 * qb_15
+            + qout0_h16 * qb_16
+            + qout0_h17 * qb_17
+            + qout0_h18 * qb_18
+            + qout0_h19 * qb_19
+            + qout0_h20 * qb_20
+            + qout0_h21 * qb_21
+            + qout0_h22 * qb_22
+            + qout0_h23 * qb_23
+            + qout0_h24 * qb_24
+            + qout0_h25 * qb_25
+            + qout0_h26 * qb_26
+            + qout0_h27 * qb_27
+            + qout0_h28 * qb_28
+            + qout0_h29 * qb_29
+            + qout0_h30 * qb_30
+            + qout0_h31 * qb_31;
+        qgs_norm = qout1_b
+            + qout1_x00 * xgd
+            + qout1_x01 * xgs
+            + qout1_x02 * xd
+            + qout1_x03 * xs
+            + qout1_h00 * qb_00
+            + qout1_h01 * qb_01
+            + qout1_h02 * qb_02
+            + qout1_h03 * qb_03
+            + qout1_h04 * qb_04
+            + qout1_h05 * qb_05
+            + qout1_h06 * qb_06
+            + qout1_h07 * qb_07
+            + qout1_h08 * qb_08
+            + qout1_h09 * qb_09
+            + qout1_h10 * qb_10
+            + qout1_h11 * qb_11
+            + qout1_h12 * qb_12
+            + qout1_h13 * qb_13
+            + qout1_h14 * qb_14
+            + qout1_h15 * qb_15
+            + qout1_h16 * qb_16
+            + qout1_h17 * qb_17
+            + qout1_h18 * qb_18
+            + qout1_h19 * qb_19
+            + qout1_h20 * qb_20
+            + qout1_h21 * qb_21
+            + qout1_h22 * qb_22
+            + qout1_h23 * qb_23
+            + qout1_h24 * qb_24
+            + qout1_h25 * qb_25
+            + qout1_h26 * qb_26
+            + qout1_h27 * qb_27
+            + qout1_h28 * qb_28
+            + qout1_h29 * qb_29
+            + qout1_h30 * qb_30
+            + qout1_h31 * qb_31;
+        qd_norm = qout2_b
+            + qout2_x00 * xgd
+            + qout2_x01 * xgs
+            + qout2_x02 * xd
+            + qout2_x03 * xs
+            + qout2_h00 * qb_00
+            + qout2_h01 * qb_01
+            + qout2_h02 * qb_02
+            + qout2_h03 * qb_03
+            + qout2_h04 * qb_04
+            + qout2_h05 * qb_05
+            + qout2_h06 * qb_06
+            + qout2_h07 * qb_07
+            + qout2_h08 * qb_08
+            + qout2_h09 * qb_09
+            + qout2_h10 * qb_10
+            + qout2_h11 * qb_11
+            + qout2_h12 * qb_12
+            + qout2_h13 * qb_13
+            + qout2_h14 * qb_14
+            + qout2_h15 * qb_15
+            + qout2_h16 * qb_16
+            + qout2_h17 * qb_17
+            + qout2_h18 * qb_18
+            + qout2_h19 * qb_19
+            + qout2_h20 * qb_20
+            + qout2_h21 * qb_21
+            + qout2_h22 * qb_22
+            + qout2_h23 * qb_23
+            + qout2_h24 * qb_24
+            + qout2_h25 * qb_25
+            + qout2_h26 * qb_26
+            + qout2_h27 * qb_27
+            + qout2_h28 * qb_28
+            + qout2_h29 * qb_29
+            + qout2_h30 * qb_30
+            + qout2_h31 * qb_31;
+
+        // Bound the exponent smoothly in the event of a large Newton step.
+        log_g = log_offset + log_scale * log_response;
+        excess = log_g - log_limit;
+        conductance = exp(0.5 * (log_g + log_limit - sqrt(excess*excess + 1e-6)));
+        idc = sfed_mult * V(d,s) * conductance;
+
+        qgd = sfed_mult * qscale * qgd_norm;
+        qgs = sfed_mult * qscale * qgs_norm;
+        qd = sfed_mult * qscale * qd_norm;
+        qb = sfed_mult * 1e-15 * (cback0 * V(gd,b) + cback1 * V(gs,b)
+                      + cback2 * V(d,b) + cback3 * V(s,b));
+
+        // Equal and opposite source contributions enforce charge conservation.
+        I(d,s)  <+ idc + ddt(qd);
+        I(gs,s) <+ ddt(qgs);
+        I(gd,s) <+ ddt(qgd);
+        I(b,s)  <+ ddt(qb);
+    end
+endmodule
