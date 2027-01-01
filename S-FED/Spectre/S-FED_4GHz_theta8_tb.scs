@@ -1,0 +1,19 @@
+// Threshold 8. Standalone stimulus reconstructed from the ADE trace.
+// Run in this directory. Source currents use the negative terminal.
+simulator lang=spectre
+include "../SFED_Model/v3/SFED_25nm.scs"
+include "sfed_cells.scs"
+
+VDD (vdd 0) vsource dc=1.2
+VTheta (theta_hi 0) vsource dc=1.2
+VBulk (bulk 0) vsource dc=0.6
+V2 (rst 0) vsource type=pwl wave=[0 1.2 750p 1.2 775p 0]
+V0 (clock 0) vsource type=pulse val0=0 val1=1.2 delay=125p rise=5p fall=5p width=120p period=250p
+V20 (spike_in 0) vsource type=pulse val0=0 val1=1.2 delay=925p rise=5p fall=5p width=240p period=500p
+XIF (clock spike_in rst 0 0 0 theta_hi Q0 Q1 Q2 Q3 spike_out vdd 0 bulk) IF_NEURON4bit_SYNC_RST
+
+simOptions options temp=26.85
+save clock spike_in rst theta_hi Q0 Q1 Q2 Q3 spike_out
+save VDD:n VTheta:n V2:n V0:n V20:n VBulk:n
+save XIF.s3 XIF.ge XIF.fire_d XIF.keep_sum XIF.d2 XIF.state2 XIF.Xff2.m_q
+tr1 tran stop=17.01n maxstep=0.5p errpreset=conservative

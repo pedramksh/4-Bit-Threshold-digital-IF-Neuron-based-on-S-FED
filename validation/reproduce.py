@@ -92,8 +92,9 @@ def inverter():
     return traces
 
 
-def neuron(tag):
-    w=read(tag+(".csv.gz" if tag.endswith("_1") else ".csv"))
+def neuron(tag, theta=3):
+    full_trace = tag.endswith("_1") or theta == 8
+    w=read(tag+(".csv.gz" if full_trace else ".csv"))
     sfed=tag.startswith("sfed")
     supply=1.2 if sfed else .95
     mid=supply/2
@@ -110,15 +111,26 @@ def neuron(tag):
     n=np.cumsum(ih)
     if "reset" in w:
         assert np.array_equal(np.interp(clk,t,w.reset)>mid,np.arange(len(clk))<3)
-    ideal=n%3
+    ideal=n%theta
     fire=ih & (ideal==0)
     obs=np.minimum(clk+.8*period,t[-1])
     q=sum((np.interp(obs,t,w["Q"+str(bit)])>=mid)*(2**bit) for bit in range(4))
     high=np.interp(obs,t,w.spike_out)>=mid
-    firing=np.array([np.any((output>=start)&(output<start+period)) for start in clk])
-    match=(ideal==q)&(fire==high)&(fire==firing)
-    assert len(inputs)==sum(ih)==17 and len(clk)==37
-    print(tag,"GHz",round(1/period,4),"setup, hold (ps)",np.round([(clk[ih]-inputs).mean()*1000,(edges("spike_in",False)-clk[ih]).mean()*1000],3),"match",sum(match),"firings",n[firing],"first counts",q[ih][:5])
+    rises=np.array([np.count_nonzero((output>=start)&(output<start+period)) for start in clk])
+    firing=rises>0
+    match=(ideal==q)&(fire==high)&(rises==fire)
+    samples=32 if theta==8 else 17
+    assert len(clk)==(68 if theta==8 else 37) and sum(ih)==samples
+    assert np.array_equal(np.flatnonzero(ih),np.arange(4,len(clk),2))
+    # The threshold-eight record ends during a new pulse, before its sampling edge.
+    if theta==8:
+        assert len(inputs)==samples+1 and clk[-1]<inputs[-1]<t[-1]<clk[-1]+period
+        assert not np.any(output<clk[0])
+    else:
+        assert len(inputs)==samples
+    lead=clk[ih]-inputs[:samples]
+    hold=edges("spike_in",False)-clk[ih]
+    print(tag,"GHz",round(1/period,4),"threshold",theta,"setup, hold (ps)",np.round([lead.mean()*1000,hold.mean()*1000],3),"match",sum(match),"firings",n[firing],"first counts",q[ih][:5])
     if match.all():
         print("Clock-to-output ps",np.mean(output-clk[fire])*1000)
     if tag.endswith("_1"):
@@ -134,6 +146,23 @@ def neuron(tag):
         print("Intervals (pJ)",[integral(3.75+6*k,9.75+6*k) for k in range(5)])
         print("Pulse width, input delay, reset delay (ps)",1000*np.array([np.mean(fall-output),np.mean(output-inputs[n[fire]-1]),np.mean(edges("Q1",False)-clk[fire])]))
     return locals()
+
+
+def threshold_eight():
+    # Check both the successful sequence and the observed early clears.
+    for rate,ghz,first_clear in (("4",4,None),("4p5",4.5,6),("5",5,4)):
+        result=neuron("sfed_"+rate+"_theta8",theta=8)
+        assert np.isclose(1/result["period"],ghz,rtol=1e-6)
+        q,active,ok=result["q"],result["ih"],result["match"]
+        if first_clear is None:
+            assert ok.all() and np.array_equal(result["n"][result["firing"]],[8,16,24,32])
+            assert np.all(q[15::16]==6) and np.all(q[18::16]==0)
+            print("Counts after idle edges following inputs 6, 14, 22, 30",q[15::16])
+        else:
+            j=np.flatnonzero(~ok)[0]
+            assert not active[j] and result["n"][j]==first_clear
+            assert q[j-1]==first_clear and q[j]==0 and len(result["output"])==0
+            print("First mismatch on edge",j+1,"at",round(result["clk"][j],6),"ns, early clear after input",first_clear)
 
 
 def truth_table():
@@ -160,3 +189,4 @@ if __name__=="__main__":
     truth_table()
     for tag in ("cmos_1","sfed_1","cmos_2","cmos_3","cmos_4","cmos_9","sfed_5","sfed_6","sfed_7","sfed_8","sfed_9_slow","sfed_9","sfed_10"):
         neuron(tag)
+    threshold_eight()
